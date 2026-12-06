@@ -23,8 +23,13 @@ until the one before it is done — each one unblocks the next.
 
 ## 1. Prove the engine builds (PC, no Keeper changes yet)
 
-- [ ] `python3 -m pip install -r requirements.txt`; install SDL2
-      (`sudo apt install libsdl2-dev` on Ubuntu/Debian).
+- [x] `python3 -m pip install -r requirements.txt`; install SDL2
+      (`sudo apt install libsdl2-dev` on Ubuntu/Debian). (Done
+      2026-12-06 on this VM: Pillow/PyYAML already satisfied;
+      libsdl2-dev 2.30.0 installed.)
+- [x] Binary target builds without a ROM: proven 2026-12-06 —
+      `make -j$(nproc) zelda3` exit 0, produced 1,729,216-byte ELF
+      `zelda3`. (Compiled with `-Werror`, linked `-lSDL2 -lm`.)
 - [ ] Place `zelda3.sfc` in the repo root; run `make -j$(nproc)`.
       Expect: `zelda3` binary + `zelda3_assets.dat` (built by
       `assets/restool.py --extract-from-rom`).

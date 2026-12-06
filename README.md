@@ -8,8 +8,11 @@ dangerous building in the city and slowly, accidentally, becomes its legend.
 
 > **Status (2026-12-06): fork live at https://github.com/tgodds8-svg/zelda3
 > — Luke gave the go-ahead ("Run it") and this foundation is pushed.
-> Vanilla engine build not yet proven; see TODO step 1. Nothing here is
-> a playable build yet — that needs Luke's own U.S. ALTTP ROM.
+> Vanilla engine binary PROVEN to build on Linux (2026-12-06:
+> `make -j$(nproc) zelda3`, exit 0, produced a 1,729,216-byte `zelda3`
+> ELF). Nothing here is a playable build yet — that needs Luke's own
+> U.S. ALTTP ROM; `make zelda3_assets.dat` fails without `zelda3.sfc`,
+> exactly as documented below.
 
 ## The game in one paragraph
 
@@ -76,11 +79,13 @@ and nobody here will fetch, link, or supply one.
 
 **Where the build stops without a ROM:** `make` builds the `zelda3`
 binary target without a ROM (that is what the engine's CI does:
-`make -j$(nproc) zelda3`). But the default `make all` target also
+`make -j$(nproc) zelda3`). Proven on this VM 2026-12-06: exit 0,
+1,729,216-byte ELF. But the default `make all` target also
 builds `zelda3_assets.dat`, and that step fails without `zelda3.sfc`
-in the repo root — no assets, no playable game. The binary alone
-cannot run Keeper. This was confirmed from the `Makefile` and
-`BUILDING.md` by reading, not by running a build (see Status above).
+in the repo root — verified 2026-12-06: `assets/util.py` raises
+`Could not find any ROMs (zelda3.sfc, zelda3.smc)`, `make: ***
+[Makefile:30: zelda3_assets.dat] Error 1`. No assets, no playable
+game. The binary alone cannot run Keeper.
 
 ## Building (once the fork exists)
 
