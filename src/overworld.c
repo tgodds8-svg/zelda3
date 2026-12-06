@@ -8,6 +8,7 @@
 #include "player.h"
 #include "misc.h"
 #include "messaging.h"
+#include "keeper/keeper_stats.h"  /* The Keeper: Power drain on damage */
 #include "player_oam.h"
 #include "snes/snes_regs.h"
 #include "assets.h"
@@ -410,6 +411,8 @@ void TakeDamageFromPit() {  // 81ffd9
   link_health_current -= 8;
   if (link_health_current >= 0xa8)
     link_health_current = 0;
+  /* The Keeper: falling in a pit drains Power too (1-heart hit). */
+  Keeper_PowerDrainOnDamage(8);
 }
 
 void Module08_OverworldLoad() {  // 8283bf

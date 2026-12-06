@@ -16,16 +16,18 @@
  *    freely given loyalty is the one thing it has no answer for — so
  *    loyalty has to be a real, tracked quantity, not flavour text.
  *
- * Engine hook-up (NOT wired in yet — see TODO.md):
+ * Engine hook-up (save/load wired in TODO step 3; dialogue/sprite
+ * hooks still pending):
  *  - Dialogue lines live in the engine messaging system
  *    (src/messaging.c: RenderText / Text_GenerateMessagePointers).
  *    This module returns a *message id*; the engine renders it.
  *  - NPCs themselves are engine sprites (src/sprite.c,
  *    src/sprite_main.c). The sprite's interact handler calls
  *    Keeper_NpcInteract() and branches on the returned disposition.
- *  - Persistence goes through the engine save system
- *    (src/messaging.c: SaveGameFile / CopySaveToWRAM). Trust scores
- *    must be added to the save block or they reset every load.
+ *  - Persistence is wired: Keeper_StatsOnSave/OnLoad
+ *    (src/keeper/keeper_stats.c) pack/unpack trust into the save
+ *    block from SaveGameFile / CopySaveToWRAM, so trust survives
+ *    reload, death, and WallMaster grabs.
  *
  * This file is new Keeper code (Luke's project). It does not modify any
  * engine file and does not depend on ROM data.
@@ -126,8 +128,9 @@ bool Keeper_NpcHasWarnedWillie(KeeperNpcId npc);  /* betrayed NPCs feed Willie; 
 
 /* Save/load: trust must survive a reload or the whole system is a lie.
  * Size is KEEPER_NPC_COUNT * sizeof(KeeperNpcMemory). The caller owns
- * the buffer; these only pack/unpack it. Wiring into SaveGameFile is a
- * TODO (see TODO.md step 4). */
+ * the buffer; these only pack/unpack it. Wiring into SaveGameFile /
+ * CopySaveToWRAM is done by Keeper_StatsOnSave/OnLoad
+ * (src/keeper/keeper_stats.c, TODO step 3). */
 uint32_t Keeper_NpcSaveSize(void);
 void Keeper_NpcSave(uint8_t *out);
 void Keeper_NpcLoad(const uint8_t *in, uint32_t len);

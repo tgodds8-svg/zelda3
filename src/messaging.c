@@ -1,6 +1,7 @@
 #include "messaging.h"
 #include "zelda_rtl.h"
 #include "variables.h"
+#include "keeper/keeper_stats.h"  /* The Keeper: Respect/Power/NPC save wiring */
 #include "snes/snes_regs.h"
 #include "dungeon.h"
 #include "hud.h"
@@ -255,6 +256,9 @@ const uint8 *GetLightOverworldTilemap() {
 }
 
 void SaveGameFile() {  // 80894a
+  /* The Keeper: pack NPC trust into the save block before it is
+   * copied out to SRAM. Respect/Power live directly in the block. */
+  Keeper_StatsOnSave();
   int offs = ((srm_var1 >> 1) - 1) * 0x500;
   memcpy(g_zenv.sram + offs, save_dung_info, 0x500);
   memcpy(g_zenv.sram + offs + 0xf00, save_dung_info, 0x500);
@@ -338,7 +342,7 @@ void Module0E_04_RedPotion() {  // 80f8fb
 }
 
 void Module0E_08_GreenPotion() {  // 80f911
-  if (Hud_RefillMagicPower()) {
+  if (Hud_RefillRespect()) {
     button_mask_b_y &= ~0x40;
     flag_update_hud_in_nmi++;
     submodule_index = 0;
@@ -349,7 +353,7 @@ void Module0E_08_GreenPotion() {  // 80f911
 void Module0E_09_BluePotion() {  // 80f918
   if (Hud_RefillHealth())
     submodule_index = 8;
-  if (Hud_RefillMagicPower())
+  if (Hud_RefillRespect())
     submodule_index = 4;
 }
 
@@ -2094,6 +2098,10 @@ void CopySaveToWRAM() {  // 8ccfbb
   birdtravel_var1[k] = 0;
 
   memcpy(save_dung_info, &g_zenv.sram[WORD(g_ram[0])], 0x500);
+
+  /* The Keeper: unpack NPC trust from the save block, or initialise
+   * Keeper defaults for a fresh file or a pre-Keeper save. */
+  Keeper_StatsOnLoad();
 
   bg_tile_animation_countdown = 7;
   word_7EC013 = 7;

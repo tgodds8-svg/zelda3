@@ -598,7 +598,7 @@ void Module13_BossVictory_Pendant() {  // 829c4a
 }
 
 void BossVictory_Heal() {  // 829c59
-  if (!Hud_RefillMagicPower())
+  if (!Hud_RefillRespect())
     overworld_map_state++;
   if (!Hud_RefillHealth())
     overworld_map_state++;

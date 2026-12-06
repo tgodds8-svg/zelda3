@@ -51,7 +51,9 @@ void Hud_DrawEquipmentBox();
 void Hud_DrawBottleMenu();
 bool Hud_RefillHealth();
 void Hud_AnimateHeartRefill();
-bool Hud_RefillMagicPower();
+/* The Keeper: was Hud_RefillMagicPower — green potion / boss victory now
+ * restore Respect, not magic. The magic meter is gone. */
+bool Hud_RefillRespect();
 void Hud_RestoreTorchBackground();
 void Hud_RebuildIndoor();
 void Hud_Rebuild();

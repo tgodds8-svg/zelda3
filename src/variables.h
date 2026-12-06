@@ -1127,6 +1127,19 @@
 #define deaths_per_palace ((uint16*)(g_ram+0xF3E7))
 #define death_save_counter (*(uint16*)(g_ram+0xF403))
 #define death_var2 (*(uint16*)(g_ram+0xF405))
+/* The Keeper: Money / Power / Respect. Money is the engine rupee
+ * count (link_rupees_actual). Respect and Power are new 0-100 stats;
+ * Gerald starts with none of the three. They live in the unused tail
+ * of the 0x500-byte save block (highest vanilla use is death_var2 at
+ * 0xF405; the checksum sits at 0xF4FE), so SaveGameFile and
+ * CopySaveToWRAM persist them with the rest of the block - no save
+ * format change. keeper_npc_blob holds the packed NPC trust array
+ * (KEEPER_NPC_COUNT * 4 = 44 bytes); see src/keeper/keeper_stats.c. */
+#define keeper_save_magic (*(uint8*)(g_ram+0xF408))
+#define keeper_respect (*(uint8*)(g_ram+0xF409))
+#define keeper_power (*(uint8*)(g_ram+0xF40A))
+#define keeper_flags (*(uint8*)(g_ram+0xF40B))
+#define keeper_npc_blob ((uint8*)(g_ram+0xF40C))
 #define word_7EF4FE (*(uint16*)(g_ram+0xF4FE))
 #define pots_revealed_in_room ((uint16*)(g_ram+0xF580))
 #define memorized_tile_addr ((uint16*)(g_ram+0xF800))

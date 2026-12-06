@@ -15,7 +15,13 @@ dangerous building in the city and slowly, accidentally, becomes its legend.
 > `zelda3_assets.dat` (668 KB), and the vanilla game was PROVEN to run
 > to the title screen under Xvfb (screenshot evidence on file). The
 > ROM and the assets file are NOT in this repo — both are gitignored.
-> Next: wire `src/keeper/npc_memory.c` into the build (TODO step 2).
+> TODO step 2 done (Keeper module wired in); step 3 DONE 2026-12-06:
+> Respect/Power stats + Money / Power / Respect HUD (magic meter and
+> hearts removed from the HUD), NPC trust saved across reloads —
+> save round-trip verified live in `saves/sram.dat` (magic `0x4B`,
+> NPC defaults `[60, 50, 50, 50, 50, 50, 50, 50, 50, 10, 50]`) and
+> the bars verified visually in gameplay screenshots.
+> Next: TODO step 4, the Lobby World slice (floors 1–5).
 
 ## The game in one paragraph
 
@@ -147,8 +153,13 @@ Full mapping: `docs/keeper-mapping.md`.
   mapping from the design document onto engine systems.
 - `src/keeper/npc_memory.h`, `src/keeper/npc_memory.c` — the
   interaction thread: NPC memory. NPCs remember help, respect, bribes,
-  threats, and fights, and their dialogue changes accordingly. Stubbed
-  against the engine's messaging/sprite systems; not yet wired in.
+  threats, and fights, and their dialogue changes accordingly. Wired
+  into the build and the save system (TODO steps 2–3): trust is packed
+  into the save block and survives reload.
+- `src/keeper/keeper_stats.h`, `src/keeper/keeper_stats.c` — Respect
+  and Power stats, Keeper item flags (Bike, Burner Phone, Maintenance
+  Key), and the save-block layout (magic `0x4B`, Respect/Power,
+  NPC blob). Added in TODO step 3.
 - `TODO.md` — the exact engine files to modify next, in order.
 
 ## What is NOT in this build

@@ -1,5 +1,5 @@
 #include "player.h"
-#include "keeper/npc_memory.h"  /* The Keeper: NPC memory (trust/disposition) */
+#include "keeper/keeper_stats.h"  /* The Keeper: Respect/Power stats, NPC save wiring */
 #include "zelda_rtl.h"
 #include "variables.h"
 #include "tile_detect.h"
@@ -176,6 +176,9 @@ void Link_ControlHandler() {  // 87807f
           new_dmg = 0;
         }
         link_health_current = new_dmg;
+        /* The Keeper: getting beaten drains Power, not just health.
+         * (The recoil handler only moves Link; the damage lands here.) */
+        Keeper_PowerDrainOnDamage(dmg);
       }
     }
   }
@@ -1571,6 +1574,8 @@ void DungeonPitDoDamage() {  // 879502
   link_health_current -= 8;
   if (link_health_current >= 0xa8)
     link_health_current = 0;
+  /* The Keeper: falling in a pit drains Power too (1-heart hit). */
+  Keeper_PowerDrainOnDamage(8);
 }
 
 void HandleDungeonLandingFromPit() {  // 879520
@@ -1884,6 +1889,13 @@ void PlayerHandler_15_HoldItem() {  // 8799ac
 }
 
 void Link_ReceiveItem(uint8 item, int chest_position) {  // 8799ad
+  /* The Keeper: Bike / Burner Phone / Maintenance Key are routed here
+   * but not implemented yet (steps 4-5). Possession is recorded in the
+   * save flags and the engine's item tables are skipped entirely —
+   * engine item ids run 0..75, so Keeper ids (0x80+) must never reach
+   * AncillaAdd_ItemReceipt. */
+  if (Keeper_GiveItem(item))
+    return;
   if (link_auxiliary_state) {
     link_auxiliary_state = 0;
     link_incapacitated_timer = 0;
@@ -6229,12 +6241,11 @@ void Sprite_Dungeon_DrawSinglePushBlock(int j) {  // 87f0d9
 }
 
 void Link_Initialize() {  // 87f13c
-  /* The Keeper: initialise NPC memory at game start. Trust starts at
-   * neutral (Pastor hostile, kids friendly). NOTE: Link_Initialize is
-   * also called on file load and on WallMaster death, so this resets
-   * trust until the save wiring lands (TODO step 3) - by design for
-   * this wiring step, not a bug to chase yet. */
-  Keeper_NpcInit();
+  /* The Keeper: initialise Keeper stats on first use. The magic byte
+   * in the save block guards this — it only initialises once per save
+   * file. Link_Initialize also runs on file load and WallMaster death,
+   * where trust must SURVIVE, so this must not reset unconditionally. */
+  Keeper_StatsEnsureInitialized();
   link_direction_facing = 2;
   link_direction_last = 0;
   link_item_in_hand = 0;

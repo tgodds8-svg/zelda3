@@ -2,6 +2,7 @@
 #include "zelda_rtl.h"
 
 #include "variables.h"
+#include "keeper/keeper_stats.h"  /* The Keeper: Respect/Power stats */
 #include "messaging.h"
 
 enum {
@@ -19,9 +20,9 @@ static void Hud_EquipPrevItem(uint8 *item);
 static void Hud_EquipNextItem(uint8 *item);
 static int Hud_GetItemPosition(int item);
 static void Hud_ReorderItem(int direction);
-static void Hud_Update_Magic();
+static void Hud_Update_RespectBar();
 static void Hud_Update_Inventory();
-static void Hud_Update_Hearts();
+static void Hud_Update_PowerBar();
 
 const uint8 kMaxBombsForLevel[] = { 10, 15, 20, 25, 30, 35, 40, 50 };
 const uint8 kMaxArrowsForLevel[] = { 30, 35, 40, 45, 50, 55, 60, 70 };
@@ -371,13 +372,19 @@ static int MaxRupees() {
 void Hud_RefillLogic() {  // 8ddb92
   if (overworld_map_state)
     return;
+  /* The Keeper: the magic refill timer now refills Respect (green
+   * potion / boss victory). link_magic_filler is reused as the timer.
+   * Known step-3 placeholder: magic-jar pickups also feed this timer
+   * (sprite.c / ancilla.c add to link_magic_filler), so they top up
+   * Respect for now; drops are reworked in steps 4-5. Magic power
+   * itself no longer refills here. */
   if (link_magic_filler) {
-    if (link_magic_power >= 128) {
-      link_magic_power = 128;
+    if (keeper_respect >= KEEPER_STAT_MAX) {
+      keeper_respect = KEEPER_STAT_MAX;
       link_magic_filler = 0;
     } else {
       link_magic_filler--;
-      link_magic_power++;
+      keeper_respect++;
       if ((frame_counter & 3) == 0 && sound_effect_1 == 0)
         sound_effect_1 = 45;
     }
@@ -447,7 +454,7 @@ void Hud_RefillLogic() {  // 8ddb92
       animate_heart_refill_countdown = 7;
 
 doing_animation:
-      Hud_Update_Magic();
+      Hud_Update_RespectBar();
       Hud_Update_Inventory();
       Hud_AnimateHeartRefill();
       flag_update_hud_in_nmi++;
@@ -456,8 +463,8 @@ doing_animation:
     link_health_current = link_health_capacity;
     link_hearts_filler = 0;
   }
-  Hud_Update_Hearts();
-  Hud_Update_Magic();
+  Hud_Update_PowerBar();
+  Hud_Update_RespectBar();
   Hud_Update_Inventory();
   flag_update_hud_in_nmi++;
 }
@@ -1312,19 +1319,13 @@ bool Hud_RefillHealth() {  // 8df128
 }
 
 void Hud_AnimateHeartRefill() {  // 8df14f
+  /* The Keeper: hearts are no longer drawn on the HUD (health is
+   * internal), so the refill animation has no tiles to animate. Keep
+   * the timing state machine so Hud_RefillLogic still completes the
+   * (internal) health refill. */
   if (--animate_heart_refill_countdown)
     return;
-  uint16 n = ((uint16)((link_health_current & ~7) - 1) >> 3) << 1;
-  uint16 *p = hud_tile_indices_buffer + HUDXY(20, 1);
-  if (n >= 20) {
-    n -= 20;
-    p += 0x20;
-  }
-  n &= 0xff;
   animate_heart_refill_countdown = 1;
-
-  static const uint16 kAnimHeartPartial[4] = { 0x24A3, 0x24A4, 0x24A3, 0x24A0 };
-  p[n >> 1] = kAnimHeartPartial[animate_heart_refill_countdown_subpos];
 
   animate_heart_refill_countdown_subpos = (animate_heart_refill_countdown_subpos + 1) & 3;
   if (!animate_heart_refill_countdown_subpos) {
@@ -1333,10 +1334,12 @@ void Hud_AnimateHeartRefill() {  // 8df14f
   }
 }
 
-bool Hud_RefillMagicPower() {  // 8df1b3
-  if (link_magic_power >= 0x80)
+bool Hud_RefillRespect() {  // 8df1b3 — was Hud_RefillMagicPower
+  /* The Keeper: green potion / boss victory now restore Respect, not
+   * magic. Same gradual refill (1 per frame while the filler runs). */
+  if (keeper_respect >= KEEPER_STAT_MAX)
     return true;
-  link_magic_filler = 0x80;
+  link_magic_filler = KEEPER_STAT_MAX;
   return false;
 }
 
@@ -1361,41 +1364,29 @@ static void Hud_UpdateItemBox() {  // 8dfafd
     Hud_DrawItem(&hud_tile_indices_buffer[HUDXY(5, 1)], Hud_GetIconForItem(hud_cur_item));
 }
 
-static void Hud_UpdateHearts_Inner(uint16 *dst, const uint16 *src, int n) {  // 8dfdab
-  int x = 0;
-  while (n > 0) {
-    if (x >= 10) {
-      dst += 0x20;
-      x = 0;
-    }
-    dst[x] = src[n >= 5 ? 2 : 1];
-    x++;
-    n -= 8;
-  }
-}
-
 static void DrawHudComponents(uint16 *dst, const uint16 *src, int w, int h) {
   do {
     memcpy(dst, src, w * sizeof(uint16));
   } while (src += w, dst += 32, --h);
 }
 
-static void Hud_Update_Hearts() {  // 8dfb94
-  static const uint16 kHudItemBoxTab1[] = { 0x24A2, 0x24A2, 0x24A2 };
-  static const uint16 kHudItemBoxTab2[] = { 0x24A2, 0x24A1, 0x24A0 };
-  // The life meter
-  Hud_UpdateHearts_Inner(&hud_tile_indices_buffer[HUDXY(20, 1)], kHudItemBoxTab1, link_health_capacity);
-  Hud_UpdateHearts_Inner(&hud_tile_indices_buffer[HUDXY(20, 1)], kHudItemBoxTab2, (link_health_current + 3) & ~3);
+static void Hud_Update_PowerBar() {  // The Keeper: was Hud_Update_Hearts
+  /* Power is a horizontal bar in the old hearts box (top right of the
+   * HUD): 10 segments, one per 10 Power. Health is internal now —
+   * hearts are not drawn any more. Fill tile 0x3c5e / empty 0x3cf5
+   * are the old magic-meter tiles, reused here. */
+  int filled = keeper_power / 10;
+  uint16 *dst = &hud_tile_indices_buffer[HUDXY(20, 1)];
+  for (int i = 0; i < 10; i++)
+    dst[i] = (i < filled) ? 0x3c5e : 0x3cf5;
 }
 
-static void Hud_Update_Magic() {  // 8dfc09
+static void Hud_Update_RespectBar() {  // The Keeper: was Hud_Update_Magic
+  /* Respect is the vertical bar in the old magic-meter slot (left of
+   * the HUD). Same 17-level tile table as the magic meter; Respect
+   * 0-100 maps onto levels 0-16. The magic "M" label is gone. */
   uint16 *dst = &hud_tile_indices_buffer[HUDXY(2, 0)];
-  if (link_magic_consumption >= 1) {
-    dst[HUDXY(0, 0)] = 0x28F7;
-    dst[HUDXY(1, 0)] = 0x2851;
-    dst[HUDXY(2, 0)] = 0x28FA;
-  }
-  const uint16 *src = kUpdateMagicPowerTilemap[(link_magic_power + 7) >> 3];
+  const uint16 *src = kUpdateMagicPowerTilemap[(keeper_respect * 16 + 50) / 100];
   dst[HUDXY(1, 1)] = src[0];
   dst[HUDXY(1, 2)] = src[1];
   dst[HUDXY(1, 3)] = src[2];
@@ -1491,8 +1482,8 @@ void Hud_Rebuild() {  // 8dfa70
   DrawHudComponents(&hud_tile_indices_buffer[HUDXY(20, 0)], kHudTilemapRightPart, 12, 5);
 
 
-  Hud_Update_Hearts();
-  Hud_Update_Magic();
+  Hud_Update_PowerBar();
+  Hud_Update_RespectBar();
   Hud_Update_Inventory();
   Hud_UpdateItemBox();
   flag_update_hud_in_nmi++;

@@ -72,20 +72,50 @@ until the one before it is done — each one unblocks the next.
       `Keeper_NpcGreetingMsg/HintMsg/RefusalMsg` with real message ids
       once Keeper dialogue text exists (step 5).
 
-## 3. Money / Power / Respect HUD and stats
+## 3. Money / Power / Respect HUD and stats (DONE 2026-12-06)
 
-- [ ] Add a Respect variable to `src/variables.h`; persist it in the
+- [x] Add a Respect variable to `src/variables.h`; persist it in the
       save block (`src/messaging.c`: `SaveGameFile` / `CopySaveToWRAM`).
-- [ ] `src/hud.c`: draw three bars (Money / Power / Respect) in
+      (Done 2026-12-06: new `src/keeper/keeper_stats.{h,c}` —
+      Respect/Power live in the save block at 0xF409/0xF40A, magic
+      `0x4B` at 0xF408, flags at 0xF40B, NPC blob at 0xF40C (11 NPCs
+      x 4 bytes). Fresh/pre-Keeper files initialise to Respect 0,
+      Power 0. `make -j$(nproc)` exit 0 under `-Werror`.)
+- [x] `src/hud.c`: draw three bars (Money / Power / Respect) in
       `Hud_UpdateHud`; remove the magic meter
       (`Hud_RefillMagicPower` path becomes Respect); hearts stop being
       the HUD — health stays internal, beating Gerald down drains
       Power instead.
-- [ ] `src/player.c`: getting beaten (`Link_HandleRecoilAndTimer`,
+      (Done 2026-12-06: Money = rupee count; Respect = vertical bar
+      in the old magic-meter slot, 17 levels; Power = 10-segment
+      horizontal bar in the old hearts box under the LIFE label;
+      hearts no longer drawn. Green potion / boss victory now refill
+      Respect. Verified visually: with Respect 60 / Power 70 the
+      bars draw green, ~60% and 7/10 full — screenshot evidence in
+      `keeper-build-evidence/step3/hud-bars/hb-19-gameplay.png`.
+      Known placeholder: magic-jar pickups still feed the Respect
+      refill for now; drops get reworked in steps 4–5. Power has no
+      gain source yet in step 3 — starts at 0 and only drains.)
+- [x] `src/player.c`: getting beaten (`Link_HandleRecoilAndTimer`,
       `DungeonPitDoDamage`) drains Power; `Link_ReceiveItem` gains
       route through Keeper items (Bike, Burner Phone, Maintenance Key).
-- [ ] Wire `Keeper_NpcSave` / `Keeper_NpcLoad` into the save system
+      (Done 2026-12-06: damage actually lands in
+      `Link_ControlHandler` (plus `DungeonPitDoDamage` /
+      `TakeDamageFromPit` in `overworld.c`) — Power drain is
+      damage/4, min 1. Keeper items 0x80/0x81/0x82 are intercepted
+      at the top of `Link_ReceiveItem` and recorded in save flags
+      only — routed-but-pending, effects land in steps 4–5.)
+- [x] Wire `Keeper_NpcSave` / `Keeper_NpcLoad` into the save system
       (step 2's save-block change) so NPC trust survives reload.
+      (Done 2026-12-06 — save round-trip VERIFIED live: Save and
+      Quit from a Chapter 1 state wrote `saves/sram.dat` slot 1
+      (primary + backup) with magic `0x4B` and NPC blob
+      `[60, 50, 50, 50, 50, 50, 50, 50, 50, 10, 50]` (kids 60,
+      Pastor 10, rest neutral 50). Step 2's caveat is fixed:
+      `Link_Initialize()` no longer resets trust. Note: the pause
+      menu's Select → save option only appears once
+      `sram_progress_indicator` is set (uncle gives sword/shield) —
+      vanilla behaviour, not a Keeper bug.)
 
 ## 4. First playable Keeper slice: Lobby World (floors 1–5)
 
