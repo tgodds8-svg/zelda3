@@ -1,0 +1,107 @@
+# TODO — exact next steps, in order
+
+Engine anchor: snesrev/zelda3, master `45a149d`, inspected read-only.
+All paths below are relative to the fork root. Do not start a step
+until the one before it is done — each one unblocks the next.
+
+## 0. Approval gate (CLEARED 2026-12-06 — Luke said "Run it")
+
+- [x] Luke gives explicit go-ahead to fork snesrev/zelda3 and to run /
+      build its code. (Cleared 2026-12-06, his words: "Run it".)
+- [x] Create the fork: `POST /repos/snesrev/zelda3/forks` as
+      tgodds8-svg (public fork — public repos cannot be forked
+      private). Confirm at https://github.com/tgodds8-svg/zelda3
+      (done 2026-12-06; fork id 1485367463, master at upstream
+      `45a149d`).
+- [x] Push this foundation on top of the fork (README.md,
+      docs/keeper-mapping.md, src/keeper/npc_memory.{h,c}, TODO.md)
+      via the Git Data API (blobs → tree → commit → ref), per
+      custom.github CONNECTOR.md. Do NOT add the GDD PDF to the fork.
+- [ ] Luke supplies his own U.S. ALTTP ROM as `zelda3.sfc` in the repo
+      root (SHA256 `66871d66be19ad2c34c927d6b14cd8eb6fc3181965b6e517cb361f7316009cfb`).
+      No ROM is fetched, linked, or supplied by anyone here.
+
+## 1. Prove the engine builds (PC, no Keeper changes yet)
+
+- [ ] `python3 -m pip install -r requirements.txt`; install SDL2
+      (`sudo apt install libsdl2-dev` on Ubuntu/Debian).
+- [ ] Place `zelda3.sfc` in the repo root; run `make -j$(nproc)`.
+      Expect: `zelda3` binary + `zelda3_assets.dat` (built by
+      `assets/restool.py --extract-from-rom`).
+- [ ] Run `./zelda3`, confirm the vanilla game reaches the title
+      screen and plays. This is the baseline — if vanilla doesn't run,
+      nothing Keeper-side matters yet.
+- [ ] Confirm the fork's Actions workflow (`.github/workflows/
+      build.yaml`, `make -j$(nproc) zelda3`) goes green. Note: CI
+      builds the binary target only — it never has a ROM, so it never
+      produces a playable game. That is expected, not a failure.
+
+## 2. Wire the Keeper module into the build
+
+- [ ] Add `src/keeper/npc_memory.c` to the build: `Makefile` `SRCS`
+      line (`$(wildcard src/*.c snes/*.c)` does NOT pick up
+      subdirectories — add `src/keeper/*.c` explicitly) and the
+      Visual Studio project (`zelda3.vcxproj` / `.filters`).
+- [ ] Call `Keeper_NpcInit()` from game start (near `Link_Initialize()`
+      in `src/player.c`).
+- [ ] Replace the placeholder `KEEPER_MSG_NONE` returns in
+      `Keeper_NpcGreetingMsg/HintMsg/RefusalMsg` with real message ids
+      once Keeper dialogue text exists (step 5).
+
+## 3. Money / Power / Respect HUD and stats
+
+- [ ] Add a Respect variable to `src/variables.h`; persist it in the
+      save block (`src/messaging.c`: `SaveGameFile` / `CopySaveToWRAM`).
+- [ ] `src/hud.c`: draw three bars (Money / Power / Respect) in
+      `Hud_UpdateHud`; remove the magic meter
+      (`Hud_RefillMagicPower` path becomes Respect); hearts stop being
+      the HUD — health stays internal, beating Gerald down drains
+      Power instead.
+- [ ] `src/player.c`: getting beaten (`Link_HandleRecoilAndTimer`,
+      `DungeonPitDoDamage`) drains Power; `Link_ReceiveItem` gains
+      route through Keeper items (Bike, Burner Phone, Maintenance Key).
+- [ ] Wire `Keeper_NpcSave` / `Keeper_NpcLoad` into the save system
+      (step 2's save-block change) so NPC trust survives reload.
+
+## 4. First playable Keeper slice: Lobby World (floors 1–5)
+
+- [ ] Maps: Lakeview Keep lobby replaces the first overworld/dungeon.
+      Map data comes from the ROM's extracted data — new maps are data
+      work via `assets/` tooling (`assets/tables.py`,
+      `assets/extract_resources.py`), not just C. Start with the lobby,
+      corner store, mailboxes, laundry room, loading dock.
+- [ ] Sprites: Gerald (replaces Link — `src/player_oam.c`,
+      `src/load_gfx.c`, sprite sheets in `assets/sprites/` via
+      `assets/sprite_sheets.py`), kids on bikes, corner boys.
+- [ ] Dialogue: Miss Johnson's intro, kids → Bike, corner store owner.
+      Text via `assets/text_compression.py`; rendering is
+      `src/messaging.c`: `RenderText`.
+- [ ] Goal for the slice: get the Bike, earn Respect to 50, get the
+      Maintenance Key hint from the Super's floor. (Matches the web
+      prototype's Zone 1 win state — same design, native engine.)
+
+## 5. Dialogue, items, and zones 2–6 + the Below
+
+- [ ] Author all Keeper dialogue text; assign message ids; fill in
+      `Keeper_Npc*Msg` functions.
+- [ ] Items one at a time through `Link_ReceiveItem` / `LinkItem_*`
+      in `src/player.c`: Burner Phone (tip-offs via `RenderText`),
+      Maintenance Key, Fake ID, Camera, Lock Picks, Elevator Code,
+      Good Suit (tunic tiers), Bluetooth Speaker.
+- [ ] Zones 2–6 as dungeons (`src/dungeon.c`, `src/overworld.c`),
+      lieutenants as bosses (`src/sprite_main.c`), Willie as Agahnim,
+      the Below as Dark World, Candyman as Ganon.
+- [ ] Mini-games (Numbers, cee-lo, barbershop cards, pool) as new
+      states in `src/overlord.c` / `src/messaging.c` — no engine
+      system to reuse; these are new code.
+
+## 6. Android (after PC plays)
+
+- [ ] PC build plays start-to-end first. Then port using the community
+      Android zelda3 ports as reference (e.g. `zelda3-android`, Moon
+      Pearl — widescreen, controller support, NDK/Gradle). Upstream
+      has no Android target; this is a separate porting step, not a
+      flag flip.
+- [ ] Touch controls, APK packaging, and the ROM/assets story on
+      Android (assets.dat must ship with the app; the ROM itself must
+      never ship).
