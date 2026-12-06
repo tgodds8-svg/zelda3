@@ -28,8 +28,8 @@ android {
         applicationId = "com.thekeeper.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
 
         // Baked into BuildConfig so the launcher can show exactly which
         // build is installed (CI passes -PkeeperCommit / -PkeeperBuildDate).

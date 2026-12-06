@@ -255,6 +255,13 @@ static SDL_Renderer *g_renderer;
 static SDL_Texture *g_texture;
 static SDL_Rect g_sdl_renderer_rect;
 
+// Window size the renderer was created against. On Android the EGL
+// surface can be recreated at a different size (rotation at launch,
+// background/foreground); the main loop compares the live window size
+// against this and rebinds the renderer when it moves, so a stale
+// renderer never keeps presenting to a dead surface.
+static int g_renderer_window_w, g_renderer_window_h;
+
 static bool SdlRenderer_Init(SDL_Window *window) {
 
   if (g_config.shader)
@@ -279,6 +286,8 @@ static bool SdlRenderer_Init(SDL_Window *window) {
     int ww = 0, wh = 0;
     SDL_GetWindowSize(window, &ww, &wh);
     BootLog("renderer: driver=%s window=%dx%d", renderer_info.name, ww, wh);
+    g_renderer_window_w = ww;
+    g_renderer_window_h = wh;
   }
   g_renderer = renderer;
   if (!g_config.ignore_aspect_ratio)
@@ -404,6 +413,16 @@ int main(int argc, char** argv) {
   // audio_samples: power of 2
   if (g_config.audio_samples <= 0 || ((g_config.audio_samples & (g_config.audio_samples - 1)) != 0))
     g_config.audio_samples = kDefaultSamples;
+
+  // Android: pin the orientation hint before SDL_Init. SDL's Android
+  // video driver calls setOrientation() when the window is created, and
+  // with a resizable window and no hint it requests
+  // SCREEN_ORIENTATION_FULL_USER — the activity then follows the user's
+  // rotation lock instead of the manifest's landscape, and on some
+  // phones the game window ends up portrait while the display is
+  // landscape. Landscape-only makes SDL request SENSOR_LANDSCAPE,
+  // matching the manifest.
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
   // set up SDL
   if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
@@ -540,7 +559,8 @@ int main(int argc, char** argv) {
         running = false;
         break;
       case SDL_WINDOWEVENT:
-        if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+        if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+            event.window.event == SDL_WINDOWEVENT_RESIZED) {
           BootLog("window: size changed to %dx%d - rebinding renderer",
                    event.window.data1, event.window.data2);
           RebindRenderer();
@@ -555,6 +575,23 @@ int main(int argc, char** argv) {
         BootLog("renderer: device/target reset - rebinding renderer");
         RebindRenderer();
         break;
+      }
+    }
+
+    // Android safety net: if a surface recreation is ever missed by the
+    // event path above, the renderer keeps presenting to a dead surface
+    // and the screen stays black with no error at all. The window size
+    // is the tell — a surface recreation changes it — so rebind the
+    // renderer whenever the live size no longer matches the size it was
+    // created against. SDL_GetWindowSize is a cheap cached read.
+    {
+      int ww = 0, wh = 0;
+      SDL_GetWindowSize(g_window, &ww, &wh);
+      if (ww > 0 && wh > 0 &&
+          (ww != g_renderer_window_w || wh != g_renderer_window_h)) {
+        BootLog("window: size now %dx%d (renderer was %dx%d) - rebinding renderer",
+                 ww, wh, g_renderer_window_w, g_renderer_window_h);
+        RebindRenderer();
       }
     }
 

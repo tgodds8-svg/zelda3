@@ -15,7 +15,8 @@
         <activity
             android:name=".LauncherActivity"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
+            android:process=":launcher"
+            android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|layoutDirection|locale|fontScale|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -28,7 +29,7 @@
             android:exported="false"
             android:label="@string/app_name"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|layoutDirection|locale|fontScale|density"
             android:hardwareAccelerated="true"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />

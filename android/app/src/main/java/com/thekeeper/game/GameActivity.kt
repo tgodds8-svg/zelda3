@@ -2,6 +2,7 @@ package com.thekeeper.game
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -31,6 +32,13 @@ class GameActivity : SDLActivity() {
     private var menuShowing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Fixed landscape, set in code as well as the manifest. SDL
+        // re-requests an orientation of its own when the window is
+        // created (sensor landscape once the orientation hint is set in
+        // main.c); both are landscape, so the game can never end up a
+        // portrait window on a landscape display the way the 0.1.1
+        // launcher did.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         super.onCreate(savedInstanceState)
         touchControls = TouchControlsView(this)
         touchControls.onMenuPressed = { showPauseMenu() }
@@ -100,6 +108,10 @@ class GameActivity : SDLActivity() {
             // main() never returns, so the native thread outlives the
             // activity. Ending the process is the only clean stop; progress
             // is already saved to slot 0 (Autosave reloads it next launch).
+            // The launcher runs in its own process (:launcher), so this
+            // kill can no longer take the launcher down with the game —
+            // on 0.1.1 the two shared a process and quitting was a race
+            // between the launcher starting and the process dying.
             // The kill is delayed a beat so the system has registered the
             // launcher launch first — it restarts the process for it.
             val intent = Intent(this, LauncherActivity::class.java).apply {

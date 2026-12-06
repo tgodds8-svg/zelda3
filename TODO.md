@@ -361,3 +361,38 @@ until the one before it is done — each one unblocks the next.
       screen; run with no ROM at all exits with a clear error instead
       of running garbled. Phone play-through still only Luke's to
       verify.
+      BLACK SCREEN SURVIVES fix 2 (2026-12-06): Luke installed 0.1.1
+      (commit 9ef1703), re-picked the ROM, still black with the
+      controls showing; Menu returns to the launcher. The 11:40 APK
+      was verified byte-identical to the CI artifact with the fix in
+      it, and the ROM loads (launcher: "ROM found. Ready to play.").
+      New evidence from his 38-second screen recording: the launcher
+      renders SIDEWAYS — a portrait layout rotated 90° inside the
+      landscape game band — while the touch controls and pause menu
+      render correctly in landscape. So the launcher and the game are
+      in different orientations on his phone, even though fix 2 set
+      both activities to sensorLandscape in the manifest.
+      Root causes (verified in the SDL 2.32.10 source that ships in
+      the APK): (1) SDL's Android driver calls setOrientation() when
+      the window is created, and with a resizable window and no
+      orientation hint it requests SCREEN_ORIENTATION_FULL_USER — the
+      activity then follows the user's rotation lock instead of the
+      manifest, so the runtime orientation never matched the manifest.
+      (2) The fix-2 renderer rebind only fires on window events, so
+      if a surface recreation is ever missed by the event path the
+      renderer keeps presenting to a dead surface: black, no error.
+      Fix 3 (0.1.2): main.c sets SDL_HINT_ORIENTATIONS to landscape-
+      only before SDL_Init (SDL now requests SENSOR_LANDSCAPE, not
+      FULL_USER); the event loop handles SDL_WINDOWEVENT_RESIZED as
+      well as SIZE_CHANGED; and the main loop now compares the live
+      window size against the size the renderer was created against
+      every frame and rebinds whenever it moves, so no missed event
+      can leave a stale renderer presenting to a dead surface.
+      Both activities are now fixed `landscape` in the manifest AND
+      pinned with setRequestedOrientation in onCreate (launcher also
+      re-asserts in onResume); the launcher layout is a two-column
+      landscape layout with larger text and the boot-log tail
+      prominent, so it is legible in the same orientation as the game.
+      The launcher also runs in its own process (:launcher), so Quit
+      to menu's process kill can no longer take the launcher down
+      with the game. Phone play-through still only Luke's to verify.

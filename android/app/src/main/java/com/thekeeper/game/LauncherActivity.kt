@@ -1,6 +1,7 @@
 package com.thekeeper.game
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -72,10 +73,31 @@ class LauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val layout = LinearLayout(this).apply {
+        // Fixed landscape, set in code as well as the manifest: on 0.1.1
+        // the manifest's sensorLandscape did not stop this screen from
+        // rendering sideways (portrait content on a landscape display)
+        // after Quit to menu, so the orientation is pinned here too.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+
+        // Landscape layout: the game is landscape, so this screen must
+        // be too. Two columns — status and the boot-log tail on the
+        // left, buttons on the right — instead of the tall portrait
+        // stack 0.1.1 used.
+        val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(48, 48, 48, 48)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.5f)
+            setPadding(0, 0, 32, 0)
+        }
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(48, 32, 48, 32)
         }
         val title = TextView(this).apply {
             text = "The Keeper"
@@ -86,7 +108,7 @@ class LauncherActivity : ComponentActivity() {
             text = "Build ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" +
                 " • commit ${BuildConfig.KEEPER_COMMIT}" +
                 " • ${BuildConfig.KEEPER_BUILD_DATE}"
-            textSize = 13f
+            textSize = 14f
             gravity = Gravity.CENTER
             setPadding(0, 8, 0, 0)
         }
@@ -96,27 +118,29 @@ class LauncherActivity : ComponentActivity() {
                 "(zelda3.sfc). The ROM stays on your device — it is never " +
                 "uploaded or shared. The game also needs the assets patch " +
                 "that ships inside this app."
-            textSize = 16f
+            textSize = 18f
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 0)
         }
         statusText = TextView(this).apply {
-            textSize = 15f
+            textSize = 17f
             gravity = Gravity.CENTER
             setPadding(0, 24, 0, 8)
         }
         logText = TextView(this).apply {
-            textSize = 12f
+            textSize = 13f
             gravity = Gravity.START
             setPadding(0, 8, 0, 8)
             typeface = android.graphics.Typeface.MONOSPACE
         }
         val chooseButton = Button(this).apply {
             text = "Choose ROM file"
+            textSize = 18f
             setOnClickListener { pickRom.launch(arrayOf("*/*")) }
         }
         playButton = Button(this).apply {
             text = "Play"
+            textSize = 18f
             isEnabled = false
             setOnClickListener { startGame() }
         }
@@ -125,21 +149,31 @@ class LauncherActivity : ComponentActivity() {
                 "open-source zelda3 reimplementation (MIT), SDL2 and Opus. " +
                 "The Legend of Zelda: A Link to the Past is © Nintendo; " +
                 "bring your own legally obtained ROM."
-            textSize = 12f
+            textSize = 13f
             gravity = Gravity.CENTER
             setPadding(0, 32, 0, 0)
         }
-        layout.addView(title)
-        layout.addView(buildText)
-        layout.addView(intro)
-        layout.addView(statusText)
-        layout.addView(logText)
-        layout.addView(chooseButton)
-        layout.addView(playButton)
-        layout.addView(about)
+        left.addView(title)
+        left.addView(buildText)
+        left.addView(intro)
+        left.addView(statusText)
+        left.addView(logText)
+        right.addView(chooseButton)
+        right.addView(playButton)
+        right.addView(about)
+        layout.addView(left)
+        layout.addView(right)
         setContentView(ScrollView(this).apply { addView(layout) })
 
         refreshStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-assert landscape every time this screen comes back (e.g.
+        // from the game): on 0.1.1 it came back sideways, a portrait
+        // window on a landscape display.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
     override fun onDestroy() {
