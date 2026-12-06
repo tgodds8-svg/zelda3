@@ -3,6 +3,8 @@ package com.thekeeper.game
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -11,6 +13,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipInputStream
@@ -27,8 +30,15 @@ import java.util.zip.ZipInputStream
  *    the ROM in memory (see LoadAssets() in src/main.c), so no patched
  *    assets file has to be stored anywhere.
  *
+ * This screen never fails silent: it shows the build number, the ROM that
+ * is installed (path, size, CRC32 vs the expected US ROM), the assets
+ * patch status, and — if the engine died at startup — the exact error plus
+ * the tail of keeper_boot.log, the engine's startup diary. A black screen
+ * with no message used to mean no clue at all; that must never happen again.
+ *
  * If the ROM is already installed, this screen goes straight to the game
- * (unless it was opened with the "stay" flag, e.g. from the in-game menu).
+ * after a short beat (unless it was opened with the "stay" flag, e.g. from
+ * the in-game menu) — long enough to read the status above.
  */
 class LauncherActivity : ComponentActivity() {
 
@@ -42,10 +52,18 @@ class LauncherActivity : ComponentActivity() {
         // on Android, where there is no console to show the error on.
         // The launcher shows it here instead of a black screen.
         private const val ERROR_NAME = "keeper_error.txt"
+        // Written by the engine (BootLog() in src/main.c) at every startup
+        // milestone, so a silent failure still names its last good step.
+        private const val BOOT_LOG_NAME = "keeper_boot.log"
+        // How long the status screen stays up before auto-starting the game.
+        private const val AUTO_START_DELAY_MS = 1500L
     }
 
     private lateinit var statusText: TextView
+    private lateinit var logText: TextView
     private lateinit var playButton: Button
+    private val handler = Handler(Looper.getMainLooper())
+    private var autoStartPending = false
 
     private val pickRom = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) installRom(uri)
@@ -57,12 +75,20 @@ class LauncherActivity : ComponentActivity() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(48, 64, 48, 48)
+            setPadding(48, 48, 48, 48)
         }
         val title = TextView(this).apply {
             text = "The Keeper"
             textSize = 32f
             gravity = Gravity.CENTER
+        }
+        val buildText = TextView(this).apply {
+            text = "Build ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" +
+                " • commit ${BuildConfig.KEEPER_COMMIT}" +
+                " • ${BuildConfig.KEEPER_BUILD_DATE}"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 0)
         }
         val intro = TextView(this).apply {
             text = "A Link to the Past, rebuilt as Lakeview Keep.\n\n" +
@@ -72,11 +98,18 @@ class LauncherActivity : ComponentActivity() {
                 "that ships inside this app."
             textSize = 16f
             gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 0)
         }
         statusText = TextView(this).apply {
             textSize = 15f
             gravity = Gravity.CENTER
-            setPadding(0, 24, 0, 24)
+            setPadding(0, 24, 0, 8)
+        }
+        logText = TextView(this).apply {
+            textSize = 12f
+            gravity = Gravity.START
+            setPadding(0, 8, 0, 8)
+            typeface = android.graphics.Typeface.MONOSPACE
         }
         val chooseButton = Button(this).apply {
             text = "Choose ROM file"
@@ -97,14 +130,52 @@ class LauncherActivity : ComponentActivity() {
             setPadding(0, 32, 0, 0)
         }
         layout.addView(title)
+        layout.addView(buildText)
         layout.addView(intro)
         layout.addView(statusText)
+        layout.addView(logText)
         layout.addView(chooseButton)
         layout.addView(playButton)
         layout.addView(about)
         setContentView(ScrollView(this).apply { addView(layout) })
 
+        refreshStatus()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    /** Rebuilds the whole status block from what is actually on disk. */
+    private fun refreshStatus() {
         val romFile = File(filesDir, ROM_NAME)
+        val bpsFile = File(filesDir, BPS_NAME)
+        val lines = StringBuilder()
+
+        // ROM: path, size, CRC32 vs the expected US ROM.
+        if (romFile.exists() && romFile.length() > 0) {
+            val crc = crc32Of(romFile)
+            val crcText = if (crc == null) {
+                "CRC32 unreadable"
+            } else if (crc == EXPECTED_ROM_CRC32) {
+                "CRC32 777AAC2F ✓ matches the US ROM"
+            } else {
+                "CRC32 %08X ✗ expected 777AAC2F".format(crc)
+            }
+            lines.append("ROM: ${romFile.absolutePath}\n")
+            lines.append("${romFile.length()} bytes • $crcText\n")
+        } else {
+            lines.append("ROM: not installed yet\n")
+        }
+
+        // Assets patch: present and non-empty?
+        if (bpsFile.exists() && bpsFile.length() > 0) {
+            lines.append("Assets patch: $BPS_NAME, ${bpsFile.length()} bytes ✓\n")
+        } else {
+            lines.append("Assets patch: $BPS_NAME MISSING — reinstall the app\n")
+        }
+
         // If the last run died at startup, the engine left the reason in
         // keeper_error.txt — show it and do NOT auto-start into another
         // black screen. The player can re-pick the ROM or tap Play to retry.
@@ -116,19 +187,57 @@ class LauncherActivity : ComponentActivity() {
         }
         if (lastError != null) {
             errorFile.delete()
-            statusText.text = "The game could not start:\n$lastError\n\n" +
-                "Check the ROM is the US version, then pick it again " +
-                "or tap Play to try again."
+            lines.append("\nThe game could not start:\n$lastError\n")
+            lines.append("Check the ROM is the US version, then pick it again or tap Play to try again.\n")
+            statusText.text = lines.toString().trimEnd()
             playButton.isEnabled = romFile.exists() && romFile.length() > 0
-        } else if (romFile.exists() && romFile.length() > 0) {
-            statusText.text = "ROM found. Ready to play."
+            showBootLogTail()
+            return
+        }
+
+        if (romFile.exists() && romFile.length() > 0) {
+            lines.append("Ready to play.")
+            statusText.text = lines.toString().trimEnd()
             playButton.isEnabled = true
-            if (!intent.getBooleanExtra("stay", false)) {
-                if (prepareAssets()) startGame()
+            showBootLogTail()
+            if (!intent.getBooleanExtra("stay", false) && !autoStartPending) {
+                autoStartPending = true
+                statusText.text = "${lines.toString().trimEnd()}\nStarting the game…"
+                handler.postDelayed({ startGame() }, AUTO_START_DELAY_MS)
             }
         } else {
-            statusText.text = "No ROM installed yet — choose your ROM file to begin."
+            lines.append("No ROM installed yet — choose your ROM file to begin.")
+            statusText.text = lines.toString().trimEnd()
+            showBootLogTail()
         }
+    }
+
+    /** Shows the tail of the engine's startup diary, if one exists. */
+    private fun showBootLogTail() {
+        val logFile = File(filesDir, BOOT_LOG_NAME)
+        logText.text = if (logFile.exists()) {
+            val tail = runCatching {
+                logFile.readLines().takeLast(14).joinToString("\n")
+            }.getOrNull().orEmpty()
+            if (tail.isBlank()) "" else "Last run log:\n$tail"
+        } else {
+            ""
+        }
+    }
+
+    private fun crc32Of(file: File): Long? {
+        return runCatching {
+            val crc = CRC32()
+            FileInputStream(file).use { input ->
+                val buf = ByteArray(65536)
+                var n = input.read(buf)
+                while (n >= 0) {
+                    crc.update(buf, 0, n)
+                    n = input.read(buf)
+                }
+            }
+            crc.value
+        }.getOrNull()
     }
 
     private fun installRom(uri: Uri) {
@@ -148,8 +257,7 @@ class LauncherActivity : ComponentActivity() {
             }
             FileOutputStream(File(filesDir, ROM_NAME)).use { it.write(bytes) }
             if (!prepareAssets()) return
-            statusText.text = "ROM installed. Starting the game…"
-            startGame()
+            refreshStatus()
         } catch (e: Exception) {
             statusText.text = "Something went wrong reading that file: ${e.message}"
         }
@@ -220,6 +328,9 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun startGame() {
+        if (isFinishing || isDestroyed) return
+        autoStartPending = false
+        handler.removeCallbacksAndMessages(null)
         // A fresh launch supersedes any earlier startup error.
         File(filesDir, ERROR_NAME).delete()
         startActivity(Intent(this, GameActivity::class.java))

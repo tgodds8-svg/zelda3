@@ -72,6 +72,24 @@ else, pass `-PsdlDir=<path to SDL2-2.32.10>`.
    pauses — **Save now** writes save-state slot 0, which reloads
    automatically next launch.
 
+## If the screen stays black
+
+The launcher never fails silent. It shows the build number (version,
+commit, build date), the installed ROM (path, size, CRC32 vs the
+expected US ROM `777AAC2F`), the assets-patch status, and the tail of
+`keeper_boot.log` — the engine's startup diary, one line per milestone
+(config, assets, SDL init, window, renderer driver + size, audio,
+ROM size/CRC32/load result, first frame presented). If the engine died
+at startup, the launcher shows the exact error from `keeper_error.txt`
+instead of auto-starting into another black screen. The two files live
+in the app's internal files dir; both are overwritten on every launch.
+
+The most likely cause of a black-but-alive screen is the EGL surface
+being lost when the activity rotates at launch: both activities are
+locked to `sensorLandscape` so no rotation happens while SDL starts,
+and the engine rebinds its renderer on size change, foreground return,
+and device/target reset (see `RebindRenderer()` in `src/main.c`).
+
 ## Design credit
 
 The shape of this port (SDL2 built shared from source, SDL Java compiled

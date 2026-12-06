@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdarg.h>
 #include <SDL.h>
 #ifdef _WIN32
 #include "platform/win32/volume_control.h"
@@ -28,6 +29,41 @@
 #include "audio.h"
 
 static bool g_run_without_emu = 0;
+
+#ifndef KEEPER_COMMIT
+#define KEEPER_COMMIT "unknown"
+#endif
+
+// keeper_boot.log: a plain-text startup diary in the working directory
+// (the app's internal files dir on Android). stderr is invisible on a
+// phone, so a black screen used to mean no clue at all; every milestone
+// below is written here, and the launcher shows the tail of this file on
+// screen. A future black screen now names the last step that worked.
+static FILE *g_boot_log;
+static void BootLog(const char *fmt, ...) {
+  if (!g_boot_log) return;
+  va_list ap;
+  va_start(ap, fmt);
+  vfprintf(g_boot_log, fmt, ap);
+  va_end(ap);
+  fputc('\n', g_boot_log);
+  fflush(g_boot_log);
+}
+static uint32 RomCrc32(const uint8 *data, size_t len) {
+  static uint32 table[256];
+  static bool table_ready = false;
+  if (!table_ready) {
+    for (uint32 i = 0; i < 256; i++) {
+      uint32 c = i;
+      for (int k = 0; k < 8; k++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+      table[i] = c;
+    }
+    table_ready = true;
+  }
+  uint32 crc = 0xFFFFFFFFu;
+  for (size_t i = 0; i < len; i++) crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >> 8);
+  return crc ^ 0xFFFFFFFFu;
+}
 
 // Forwards
 static bool LoadRom(const char *filename);
@@ -85,6 +121,7 @@ void NORETURN Die(const char *error) {
     fclose(f);
   }
 #endif
+  BootLog("FATAL: %s", error);
   fprintf(stderr, "Error: %s\n", error);
   exit(1);
 }
@@ -238,6 +275,11 @@ static bool SdlRenderer_Init(SDL_Window *window) {
       printf(" %s", SDL_GetPixelFormatName(renderer_info.texture_formats[i]));
     printf("\n");
   }
+  {
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(window, &ww, &wh);
+    BootLog("renderer: driver=%s window=%dx%d", renderer_info.name, ww, wh);
+  }
   g_renderer = renderer;
   if (!g_config.ignore_aspect_ratio)
     SDL_RenderSetLogicalSize(renderer, g_snes_width, g_snes_height);
@@ -255,8 +297,25 @@ static bool SdlRenderer_Init(SDL_Window *window) {
 }
 
 static void SdlRenderer_Destroy() {
-  SDL_DestroyTexture(g_texture);
-  SDL_DestroyRenderer(g_renderer);
+  if (g_texture) { SDL_DestroyTexture(g_texture); g_texture = NULL; }
+  if (g_renderer) { SDL_DestroyRenderer(g_renderer); g_renderer = NULL; }
+}
+
+// Rebind the renderer to the current window/surface. On Android the EGL
+// surface can be destroyed and recreated under us (rotation at launch,
+// background/foreground, device reset) while the game loop keeps running;
+// SDL's GLES2 renderer does not always recover on its own, and the result
+// is a loop presenting frames that never become visible: black screen,
+// no error, touch overlay still alive. Re-creating the renderer + texture
+// rebinds to the live surface. Guards: never run before the window exists.
+static void RebindRenderer(void) {
+  if (g_window == NULL || g_renderer_funcs.Destroy == NULL ||
+      g_renderer_funcs.Initialize == NULL)
+    return;
+  g_renderer_funcs.Destroy();
+  if (!g_renderer_funcs.Initialize(g_window))
+    Die("Failed to re-initialize renderer after surface change (see keeper_boot.log)");
+  BootLog("renderer: rebound OK");
 }
 
 static void SdlRenderer_BeginDraw(int width, int height, uint8 **pixels, int *pitch) {
@@ -299,8 +358,15 @@ int main(int argc, char** argv) {
   } else {
     SwitchDirectory();
   }
+  // The working directory is settled now (on Android android_main.c already
+  // chdir'd to the app files dir), so the log lands where the launcher
+  // can read it.
+  g_boot_log = fopen("keeper_boot.log", "w");
+  BootLog("keeper boot: commit %s", KEEPER_COMMIT);
   ParseConfigFile(config_file);
+  BootLog("config: parsed");
   LoadAssets();
+  BootLog("assets: loaded OK");
   LoadLinkGraphics();
 
   ZeldaInitialize();
@@ -345,6 +411,7 @@ int main(int argc, char** argv) {
     snprintf(msg, sizeof(msg), "Failed to init SDL: %s", SDL_GetError());
     Die(msg);
   }
+  BootLog("sdl: SDL_Init OK");
 
   bool custom_size  = g_config.window_width != 0 && g_config.window_height != 0;
   int window_width  = custom_size ? g_config.window_width  : g_current_window_scale * g_snes_width;
@@ -365,10 +432,12 @@ int main(int argc, char** argv) {
     Die(msg);
   }
   g_window = window;
+  BootLog("window: created %dx%d", window_width, window_height);
   SDL_SetWindowHitTest(window, HitTestCallback, NULL);
 
   if (!g_renderer_funcs.Initialize(window))
     Die("Failed to initialize renderer (see log for the SDL error)");
+  BootLog("renderer: initialized OK");
 
   SDL_AudioDeviceID device = 0;
   SDL_AudioSpec want = { 0 }, have;
@@ -390,18 +459,27 @@ int main(int argc, char** argv) {
     g_audio_channels = have.channels;
     g_frames_per_block = (534 * have.freq) / 32000;
     g_audiobuffer = malloc(g_frames_per_block * have.channels * sizeof(int16));
+    BootLog("audio: opened device freq=%d channels=%d", have.freq, have.channels);
+  } else {
+    BootLog("audio: disabled in config");
   }
 
-  if (argc >= 1 && !g_run_without_emu)
-    LoadRom(argv[0]);
-  else if (!g_run_without_emu)
+  if (argc >= 1 && !g_run_without_emu) {
+    // LoadRom Die()s on failure, but its return was ignored here: if the
+    // ROM is silently rejected (too small, unsupported cart type) the
+    // engine used to loop drawing black with no error at all. Never run
+    // with no ROM loaded.
+    if (!LoadRom(argv[0]))
+      Die("ROM failed to load (see keeper_boot.log for size/CRC32)");
+  } else if (!g_run_without_emu)
     // No ROM on the command line (always true on Android: SDL passes no
     // arguments to SDL_main). Load the player's ROM from the working
     // directory - the Android launcher installs it there as zelda3.sfc.
     // Never run with no ROM loaded: the engine then loops drawing
     // black/garbled frames with no crash and no error, which is exactly
     // the black screen this shipped as.
-    LoadRom("zelda3.sfc");
+    if (!LoadRom("zelda3.sfc"))
+      Die("ROM failed to load (see keeper_boot.log for size/CRC32)");
 
 #if defined(_WIN32)
   _mkdir("saves");
@@ -461,6 +539,22 @@ int main(int argc, char** argv) {
       case SDL_QUIT:
         running = false;
         break;
+      case SDL_WINDOWEVENT:
+        if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+          BootLog("window: size changed to %dx%d - rebinding renderer",
+                   event.window.data1, event.window.data2);
+          RebindRenderer();
+        }
+        break;
+      case SDL_APP_DIDENTERFOREGROUND:
+        BootLog("app: entered foreground - rebinding renderer");
+        RebindRenderer();
+        break;
+      case SDL_RENDER_TARGETS_RESET:
+      case SDL_RENDER_DEVICE_RESET:
+        BootLog("renderer: device/target reset - rebinding renderer");
+        RebindRenderer();
+        break;
       }
     }
 
@@ -492,6 +586,8 @@ int main(int argc, char** argv) {
     }
 
     DrawPpuFrameWithPerf();
+    if (frameCtr == 1)
+      BootLog("frame: first frame presented");
 
     if (g_config.display_perf_title) {
       char title[60];
@@ -795,8 +891,27 @@ static bool LoadRom(const char *filename) {
     snprintf(msg, sizeof(msg), "Failed to read ROM file: %s", filename);
     Die(msg);
   }
+  uint32 crc = RomCrc32(file, length);
+  BootLog("rom: %s size=%u crc32=%08X", filename, (unsigned)length, crc);
+  if (length < 0x8000) {
+    // Reject here, before EmuInitialize: PatchRom() below asserts on
+    // ROM bytes and aborts the process on a too-small image, which on
+    // Android is a silent native crash with no error file. Die() instead.
+    static char msg[512];
+    snprintf(msg, sizeof(msg), "ROM failed to load: %s is only %u bytes (CRC32 %08X) - not a complete ROM image", filename, (unsigned)length, crc);
+    Die(msg);
+  }
   bool result = EmuInitialize(file, length);
   free(file);
+  if (!result) {
+    // snes_loadRom() returns false with only a printf (invisible on
+    // Android) when the image is too small or an unsupported cart type.
+    // Say so plainly instead of looping on a black screen.
+    static char msg[512];
+    snprintf(msg, sizeof(msg), "ROM failed to load: %s (size %u bytes, CRC32 %08X) - not a supported US LoROM/HiROM image", filename, (unsigned)length, crc);
+    Die(msg);
+  }
+  BootLog("rom: loaded OK");
   return result;
 }
 
@@ -839,6 +954,9 @@ uint32 g_asset_sizes[kNumberOfAssets];
 static void LoadAssets() {
   size_t length = 0;
   uint8 *data = ReadWholeFile("zelda3_assets.dat", &length);
+  if (data) {
+    BootLog("assets: using zelda3_assets.dat (%u bytes)", (unsigned)length);
+  }
   if (!data) {
     size_t bps_length, bps_src_length;
     uint8 *bps, *bps_src;
@@ -851,6 +969,7 @@ static void LoadAssets() {
     data = ApplyBps(bps_src, bps_src_length, bps, bps_length, &length);
     if (!data)
       Die("Unable to apply zelda3_assets.bps. Please make sure you got the right version of 'zelda3.sfc'");
+    BootLog("assets: applied zelda3_assets.bps to zelda3.sfc (%u bytes out)", (unsigned)length);
   }
 
   static const char kAssetsSig[] = { kAssets_Sig };

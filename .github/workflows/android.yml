@@ -46,7 +46,7 @@ jobs:
       # removed `tools` package and fails the run.)
       - name: Build debug APK
         working-directory: android
-        run: gradle :app:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug --stacktrace -PkeeperCommit=$(git rev-parse --short HEAD) -PkeeperBuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -20,12 +20,23 @@ android {
     namespace = "com.thekeeper.game"
     compileSdk = 34
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.thekeeper.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
+
+        // Baked into BuildConfig so the launcher can show exactly which
+        // build is installed (CI passes -PkeeperCommit / -PkeeperBuildDate).
+        val keeperCommit = providers.gradleProperty("keeperCommit").orNull ?: "unknown"
+        val keeperBuildDate = providers.gradleProperty("keeperBuildDate").orNull ?: "unknown"
+        buildConfigField("String", "KEEPER_COMMIT", "\"$keeperCommit\"")
+        buildConfigField("String", "KEEPER_BUILD_DATE", "\"$keeperBuildDate\"")
 
         ndk {
             abiFilters += "arm64-v8a"

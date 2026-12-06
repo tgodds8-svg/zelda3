@@ -51,8 +51,19 @@ target_include_directories(main PRIVATE
 )
 
 # Matches the Makefile: no system volume mixer on this platform.
+# Also bake the short git hash into the native code so keeper_boot.log
+# (and libmain.so) name the exact commit that is running. In CI the
+# checkout is a full git repo; anywhere else this falls back to "unknown"
+# and src/main.c's #ifndef default covers a missing definition entirely.
+execute_process(COMMAND git rev-parse --short HEAD
+  WORKING_DIRECTORY ${KEEPER_ROOT} OUTPUT_VARIABLE KEEPER_COMMIT
+  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT KEEPER_COMMIT)
+  set(KEEPER_COMMIT "unknown")
+endif()
 target_compile_definitions(main PRIVATE
   SYSTEM_VOLUME_MIXER_AVAILABLE=0
+  KEEPER_COMMIT="${KEEPER_COMMIT}"
 )
 
 target_compile_options(main PRIVATE -O2)
