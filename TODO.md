@@ -53,12 +53,21 @@ until the one before it is done — each one unblocks the next.
 
 ## 2. Wire the Keeper module into the build
 
-- [ ] Add `src/keeper/npc_memory.c` to the build: `Makefile` `SRCS`
+- [x] Add `src/keeper/npc_memory.c` to the build: `Makefile` `SRCS`
       line (`$(wildcard src/*.c snes/*.c)` does NOT pick up
       subdirectories — add `src/keeper/*.c` explicitly) and the
       Visual Studio project (`zelda3.vcxproj` / `.filters`).
-- [ ] Call `Keeper_NpcInit()` from game start (near `Link_Initialize()`
+      (Done 2026-12-06: Makefile wired with `src/keeper/*.c`;
+      `npc_memory.c` compiles clean under `-Werror` and links.
+      Visual Studio project NOT updated yet — PC/Linux Makefile
+      only, Windows build file still pending.)
+- [x] Call `Keeper_NpcInit()` from game start (near `Link_Initialize()`
       in `src/player.c`).
+      (Done 2026-12-06: called at the top of `Link_Initialize()`,
+      rebuilt exit 0, re-ran to the title screen under Xvfb.
+      Known caveat, by design for now: `Link_Initialize()` also
+      runs on file load and WallMaster death, so trust resets until
+      the save wiring lands in step 3.)
 - [ ] Replace the placeholder `KEEPER_MSG_NONE` returns in
       `Keeper_NpcGreetingMsg/HintMsg/RefusalMsg` with real message ids
       once Keeper dialogue text exists (step 5).

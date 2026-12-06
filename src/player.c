@@ -1,4 +1,5 @@
 #include "player.h"
+#include "keeper/npc_memory.h"  /* The Keeper: NPC memory (trust/disposition) */
 #include "zelda_rtl.h"
 #include "variables.h"
 #include "tile_detect.h"
@@ -6228,6 +6229,12 @@ void Sprite_Dungeon_DrawSinglePushBlock(int j) {  // 87f0d9
 }
 
 void Link_Initialize() {  // 87f13c
+  /* The Keeper: initialise NPC memory at game start. Trust starts at
+   * neutral (Pastor hostile, kids friendly). NOTE: Link_Initialize is
+   * also called on file load and on WallMaster death, so this resets
+   * trust until the save wiring lands (TODO step 3) - by design for
+   * this wiring step, not a bug to chase yet. */
+  Keeper_NpcInit();
   link_direction_facing = 2;
   link_direction_last = 0;
   link_item_in_hand = 0;
