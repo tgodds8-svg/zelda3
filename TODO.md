@@ -319,6 +319,15 @@ until the one before it is done — each one unblocks the next.
       `.github/workflows/android.yml` (push to master on `android/**` +
       workflow_dispatch) builds the debug APK and uploads it as
       `the-keeper-debug`. See `android/README.md` for the full story.
+      BUILD GREEN 2026-12-06: workflow run 47668962445, commit
+      `a3d3c729` — all steps success, `the-keeper-debug` artifact
+      (APK 6,779,986 bytes, SHA256 `3911633f…`; verified locally:
+      package `com.thekeeper.game`, minSdk 26 / targetSdk 34,
+      launchable `LauncherActivity`, arm64-v8a only,
+      `libSDL2.so` + `libmain.so` (exports `SDL_main` and `main`),
+      assets `zelda3_assets.bps` SHA256 `cb97db56…` + `zelda3.ini`).
+      The pre-existing `build.yaml` run on the same push also went
+      green (run 47668962500).
 - [ ] Touch controls, APK packaging, and the ROM/assets story on
       Android (assets.dat must ship with the app; the ROM itself must
       never ship). — Done in the port above (APK ships the `.bps` patch
