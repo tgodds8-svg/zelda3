@@ -38,6 +38,10 @@ class LauncherActivity : ComponentActivity() {
         private const val ROM_NAME = "zelda3.sfc"
         private const val BPS_NAME = "zelda3_assets.bps"
         private const val INI_NAME = "zelda3.ini"
+        // Written by the engine (Die() in src/main.c) when startup fails
+        // on Android, where there is no console to show the error on.
+        // The launcher shows it here instead of a black screen.
+        private const val ERROR_NAME = "keeper_error.txt"
     }
 
     private lateinit var statusText: TextView
@@ -101,7 +105,22 @@ class LauncherActivity : ComponentActivity() {
         setContentView(ScrollView(this).apply { addView(layout) })
 
         val romFile = File(filesDir, ROM_NAME)
-        if (romFile.exists() && romFile.length() > 0) {
+        // If the last run died at startup, the engine left the reason in
+        // keeper_error.txt — show it and do NOT auto-start into another
+        // black screen. The player can re-pick the ROM or tap Play to retry.
+        val errorFile = File(filesDir, ERROR_NAME)
+        val lastError = if (errorFile.exists()) {
+            runCatching { errorFile.readText().trim().take(500).ifEmpty { null } }.getOrNull()
+        } else {
+            null
+        }
+        if (lastError != null) {
+            errorFile.delete()
+            statusText.text = "The game could not start:\n$lastError\n\n" +
+                "Check the ROM is the US version, then pick it again " +
+                "or tap Play to try again."
+            playButton.isEnabled = romFile.exists() && romFile.length() > 0
+        } else if (romFile.exists() && romFile.length() > 0) {
             statusText.text = "ROM found. Ready to play."
             playButton.isEnabled = true
             if (!intent.getBooleanExtra("stay", false)) {
@@ -177,6 +196,14 @@ class LauncherActivity : ComponentActivity() {
             File(filesDir, "saves").mkdirs()
             copyAssetIfMissing(BPS_NAME)
             copyAssetIfMissing(INI_NAME)
+            // A missing or empty patch file would only surface later as a
+            // native startup failure — catch it here, on this screen.
+            val bps = File(filesDir, BPS_NAME)
+            if (!bps.exists() || bps.length() == 0L) {
+                statusText.text = "The game files inside the app are missing " +
+                    "or empty (zelda3_assets.bps). Please reinstall the app."
+                return false
+            }
             true
         } catch (e: Exception) {
             statusText.text = "Could not prepare game files: ${e.message}"
@@ -193,6 +220,8 @@ class LauncherActivity : ComponentActivity() {
     }
 
     private fun startGame() {
+        // A fresh launch supersedes any earlier startup error.
+        File(filesDir, ERROR_NAME).delete()
         startActivity(Intent(this, GameActivity::class.java))
     }
 }

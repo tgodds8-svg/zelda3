@@ -64,7 +64,9 @@ else, pass `-PsdlDir=<path to SDL2-2.32.10>`.
 1. Install the debug APK (`the-keeper-debug` artifact, `app-debug.apk`).
 2. Open **The Keeper**. Tap **Choose ROM file** and pick your US
    A Link to the Past ROM (`zelda3.sfc`, or a `.zip` containing it).
-   A wrong-region ROM is rejected with its CRC32 shown.
+   Any file name works — the app checks the contents (CRC32), not the
+   name — and a headered (`.smc`, 512-byte header) copy is accepted
+   too. A wrong-region ROM is rejected with its CRC32 shown.
 3. The game starts. Touch controls are on screen; a Bluetooth/USB
    gamepad also works through SDL. Back (or the on-screen Menu button)
    pauses — **Save now** writes save-state slot 0, which reloads

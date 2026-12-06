@@ -5,6 +5,9 @@ on:
     branches: [master]
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'snes/**'
+      - 'third_party/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 

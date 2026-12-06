@@ -26,5 +26,16 @@ int SDL_main(int argc, char *argv[]) {
   }
   // The engine reads/writes saves/sram.dat relative to the working dir.
   mkdir("saves", 0755);
-  return main(argc, argv);
+  // SDL on Android calls SDL_main with no arguments (argc=1,
+  // argv={"app_process"}), and upstream main() only loads the ROM from
+  // its command line — so without this the engine runs with no ROM
+  // loaded at all: the game loop runs and draws frames, but there is
+  // nothing to draw, which is the black screen. Hand it the ROM the
+  // launcher installed in this directory. (main() also falls back to
+  // "zelda3.sfc" in the working directory if no ROM is passed, so
+  // either layer alone is enough; both are kept on purpose.)
+  char *args[2];
+  args[0] = (argc > 0 && argv != NULL && argv[0] != NULL) ? argv[0] : (char *)"zelda3";
+  args[1] = (char *)"zelda3.sfc";
+  return main(2, args);
 }

@@ -72,6 +72,19 @@ void NORETURN Die(const char *error) {
 #if defined(NDEBUG) && defined(_WIN32)
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kWindowTitle, error, NULL);
 #endif
+#ifdef __ANDROID__
+  // On Android there is no console and no stderr the player can see: a
+  // bare exit(1) here leaves the player staring at a black SDL surface
+  // with no clue what went wrong (this is how the black screen shipped).
+  // Write the message where the launcher can find it and show it on
+  // screen instead. The working directory is the app's internal files
+  // dir by the time main() runs (see android_main.c).
+  FILE *f = fopen("keeper_error.txt", "w");
+  if (f) {
+    fprintf(f, "%s\n", error);
+    fclose(f);
+  }
+#endif
   fprintf(stderr, "Error: %s\n", error);
   exit(1);
 }
@@ -328,8 +341,9 @@ int main(int argc, char** argv) {
 
   // set up SDL
   if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
-    printf("Failed to init SDL: %s\n", SDL_GetError());
-    return 1;
+    static char msg[512];
+    snprintf(msg, sizeof(msg), "Failed to init SDL: %s", SDL_GetError());
+    Die(msg);
   }
 
   bool custom_size  = g_config.window_width != 0 && g_config.window_height != 0;
@@ -346,14 +360,15 @@ int main(int argc, char** argv) {
 
   SDL_Window* window = SDL_CreateWindow(kWindowTitle, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, window_width, window_height, g_win_flags);
   if(window == NULL) {
-    printf("Failed to create window: %s\n", SDL_GetError());
-    return 1;
+    static char msg[512];
+    snprintf(msg, sizeof(msg), "Failed to create window: %s", SDL_GetError());
+    Die(msg);
   }
   g_window = window;
   SDL_SetWindowHitTest(window, HitTestCallback, NULL);
 
   if (!g_renderer_funcs.Initialize(window))
-    return 1;
+    Die("Failed to initialize renderer (see log for the SDL error)");
 
   SDL_AudioDeviceID device = 0;
   SDL_AudioSpec want = { 0 }, have;
@@ -368,8 +383,9 @@ int main(int argc, char** argv) {
     want.callback = &AudioCallback;
     device = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
     if (device == 0) {
-      printf("Failed to open audio device: %s\n", SDL_GetError());
-      return 1;
+      static char msg[512];
+      snprintf(msg, sizeof(msg), "Failed to open audio device: %s", SDL_GetError());
+      Die(msg);
     }
     g_audio_channels = have.channels;
     g_frames_per_block = (534 * have.freq) / 32000;
@@ -378,6 +394,14 @@ int main(int argc, char** argv) {
 
   if (argc >= 1 && !g_run_without_emu)
     LoadRom(argv[0]);
+  else if (!g_run_without_emu)
+    // No ROM on the command line (always true on Android: SDL passes no
+    // arguments to SDL_main). Load the player's ROM from the working
+    // directory - the Android launcher installs it there as zelda3.sfc.
+    // Never run with no ROM loaded: the engine then loops drawing
+    // black/garbled frames with no crash and no error, which is exactly
+    // the black screen this shipped as.
+    LoadRom("zelda3.sfc");
 
 #if defined(_WIN32)
   _mkdir("saves");
@@ -766,7 +790,11 @@ static void HandleGamepadAxisInput(int gamepad_id, int axis, int value) {
 static bool LoadRom(const char *filename) {
   size_t length = 0;
   uint8 *file = ReadWholeFile(filename, &length);
-  if(!file) Die("Failed to read file");
+  if(!file) {
+    static char msg[512];
+    snprintf(msg, sizeof(msg), "Failed to read ROM file: %s", filename);
+    Die(msg);
+  }
   bool result = EmuInitialize(file, length);
   free(file);
   return result;

@@ -334,3 +334,30 @@ until the one before it is done — each one unblocks the next.
       only; the ROM is picked on first run and never leaves the device).
       Remaining: install the CI APK on a real phone and verify it plays
       — only Luke can do that.
+      BLACK SCREEN on first phone test (2026-12-06): Luke installed the
+      APK, picked his US ROM, hit Play — touch controls showed, the game
+      itself was a black screen, no crash, no freeze, and Menu took him
+      back to the ROM screen. Root cause: the ROM was never loaded.
+      SDL on Android calls SDL_main with no arguments (argc=1,
+      argv={"app_process"}), and upstream main() only loads the ROM from
+      its command line (src/main.c LoadRom(argv[0])) — so on Android
+      LoadRom never ran and the engine looped with no ROM, drawing
+      black/garbled frames. Reproduced on Linux: ./zelda3 with no ROM
+      argument renders the Triforce/title from assets, then a garbled
+      file-select; ./zelda3 zelda3.sfc is clean. (The step-2 "./zelda3
+      reaches the title screen" check could not tell the two apart.)
+      Fix (this step): src/main.c falls back to LoadRom("zelda3.sfc")
+      from the working directory when no ROM is passed, and
+      android_main.c passes "zelda3.sfc" explicitly; Die() on Android
+      now writes keeper_error.txt for the launcher to show on screen
+      instead of failing silent, and the startup failure paths that
+      used to `return 1` from main() now Die() through that channel.
+      The launcher shows the last startup error and does not auto-start
+      into another black screen, and prepareAssets() checks the shipped
+      .bps is present and non-empty. CI android.yml now also triggers
+      on src/**, snes/** and third_party/**, so engine fixes rebuild
+      the APK. Verification: Linux rebuild with the fix, run with no
+      arguments and BPS-only assets (no .dat) reaches the file-select
+      screen; run with no ROM at all exits with a clear error instead
+      of running garbled. Phone play-through still only Luke's to
+      verify.
