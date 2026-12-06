@@ -32,7 +32,7 @@
  *
  * Respect on offer in this slice: Miss Johnson +15, Kids +15,
  * Corner Store Owner +10, Numbers Runner +10 = 50 exactly.
- * Dialogue text: assets/dialogue.txt lines 398-409 (msg 397-408).
+ * Dialogue text: assets/dialogue.txt lines 398-475 (msg 397-474).
  *
  * This file is new Keeper code (Luke's project). The only engine
  * change is three entries in kSpriteActiveRoutines.

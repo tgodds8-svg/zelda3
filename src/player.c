@@ -1889,11 +1889,13 @@ void PlayerHandler_15_HoldItem() {  // 8799ac
 }
 
 void Link_ReceiveItem(uint8 item, int chest_position) {  // 8799ad
-  /* The Keeper: Bike / Burner Phone / Maintenance Key are routed here
-   * but not implemented yet (steps 4-5). Possession is recorded in the
-   * save flags and the engine's item tables are skipped entirely —
-   * engine item ids run 0..75, so Keeper ids (0x80+) must never reach
-   * AncillaAdd_ItemReceipt. */
+  /* The Keeper: ids 0x80-0x88 are Keeper items (Bike, Burner Phone,
+   * Maintenance Key, Fake ID, Camera, Lock Picks, Elevator Code,
+   * Good Suit, Bluetooth Speaker). Keeper_GiveItem applies each
+   * one's effect (src/keeper/keeper_stats.c) and possession is
+   * recorded in the save flags; the engine's item tables are skipped
+   * entirely — engine item ids run 0..75, so Keeper ids (0x80+)
+   * must never reach AncillaAdd_ItemReceipt. */
   if (Keeper_GiveItem(item))
     return;
   if (link_auxiliary_state) {

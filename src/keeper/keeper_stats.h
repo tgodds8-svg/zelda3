@@ -48,6 +48,12 @@ extern "C" {
 #define KEEPER_ITEM_BIKE 0x80
 #define KEEPER_ITEM_BURNER_PHONE 0x81
 #define KEEPER_ITEM_MAINTENANCE_KEY 0x82
+#define KEEPER_ITEM_FAKE_ID 0x83
+#define KEEPER_ITEM_CAMERA 0x84
+#define KEEPER_ITEM_LOCK_PICKS 0x85
+#define KEEPER_ITEM_ELEVATOR_CODE 0x86
+#define KEEPER_ITEM_GOOD_SUIT 0x87
+#define KEEPER_ITEM_BLUETOOTH_SPEAKER 0x88
 
 /* Bits of keeper_flags (src/variables.h) — possession, persisted. */
 #define KEEPER_FLAG_HAS_BIKE 0x01
@@ -56,6 +62,14 @@ extern "C" {
 /* The Super gave the Maintenance Key hint: Zone 1 (Lobby World) is
  * cleared. Set by the Super interaction in keeper_npc_sprite.c. */
 #define KEEPER_FLAG_ZONE1_CLEARED 0x08
+/* keeper_flags is full (0x01-0x08 used). The step-5C items live in
+ * keeper_flags2 (src/variables.h, 0xF440) — six bits, two spare. */
+#define KEEPER_FLAG2_HAS_FAKE_ID 0x01
+#define KEEPER_FLAG2_HAS_CAMERA 0x02
+#define KEEPER_FLAG2_HAS_LOCK_PICKS 0x04
+#define KEEPER_FLAG2_HAS_ELEVATOR_CODE 0x08
+#define KEEPER_FLAG2_HAS_GOOD_SUIT 0x10
+#define KEEPER_FLAG2_HAS_BLUETOOTH_SPEAKER 0x20
 
 /* Zone 1 win state: Bike in hand, Respect at 50, and the Super's
  * Maintenance Key hint received. */
@@ -86,14 +100,56 @@ void Keeper_PowerAdd(int delta);
 void Keeper_PowerDrainOnDamage(uint8_t dmg_eighths);
 
 /* Record a Keeper key item as received. Returns true if `item` is a
- * Keeper item (Bike / Burner Phone / Maintenance Key) — the caller
- * must then skip the engine's item tables entirely. Returns false
- * for every engine item. Effects (Bike speed, phone tip-offs, key
- * doors) are NOT implemented here; possession is only recorded, and
- * the items land in steps 4-5. */
+ * Keeper item — the caller must then skip the engine's item tables
+ * entirely. Returns false for every engine item.
+ *
+ * Effects (step 5C — every item now does something real in-engine,
+ * or is honestly flag-only where no real effect exists; see the
+ * per-item notes in Keeper_GiveItem, src/keeper/keeper_stats.c):
+ *  - Bike: Pegasus Boots (link_item_boots + dash ability bit).
+ *  - Burner Phone: flag only here; the tip-off itself is delivered
+ *    by the Numbers Runner (keeper_npc_sprite.c), which is the only
+ *    safe place to show a message — Link_ReceiveItem has no sprite
+ *    context to talk through.
+ *  - Maintenance Key: Big Key bit for the current dungeon
+ *    (link_bigkey, same bit dungeon.c checks for big-key doors),
+ *    applied on receipt and again on every dungeon entry
+ *    (Keeper_ApplyMaintenanceKey, called from Module_PreDungeon),
+ *    so a key granted outside a dungeon still works inside one.
+ *  - Fake ID: flag only — no gatekeeper NPC exists yet to check it.
+ *    Hook point: a gatekeeper sprite at the Commerce Zone entrance
+ *    (see keeper_zones.h).
+ *  - Camera: dungeon-map bit for the current dungeon
+ *    (link_dungeon_map — the engine Map item, 0x33, for this
+ *    dungeon). The Working Girls intel bonus is pending: no Working
+ *    Girls sprite handler exists yet; the hook is
+ *    Keeper_NpcWillShareIntel() in npc_memory.c.
+ *  - Lock Picks: +1 small key for the current dungeon
+ *    (link_num_keys — the engine small-key count, saved per dungeon
+ *    by SaveDungeonKeys). Only inside a dungeon: entering one
+ *    overwrites the count from link_keys_earned_per_dungeon.
+ *  - Elevator Code: flag only — no dungeon-entrance gate exists yet
+ *    to check it. Hook point: Dungeon_LoadEntrance() in
+ *    src/dungeon.c for the Muscle-zone entrance (dungeon-74.yaml).
+ *  - Good Suit: Blue Mail (link_armor = 1, the engine tunic tier —
+ *    real damage reduction via kPlayerDamages[link_armor]) with an
+ *    immediate palette reload. Never downgrades Red Mail.
+ *  - Bluetooth Speaker: flag + Respect +10 (music shifts how every
+ *    NPC reads Gerald — first impressions). A per-NPC calm/hype
+ *    behaviour hook is pending in Keeper_NpcSprite(). */
 bool Keeper_GiveItem(uint8_t item);
 
+/* Set the current dungeon's Big Key bit if Gerald holds the
+ * Maintenance Key. No-op outside a dungeon (cur_palace_index_x2 ==
+ * 0xff) or without the flag. Called from Keeper_GiveItem and from
+ * Module_PreDungeon on dungeon entry. */
+void Keeper_ApplyMaintenanceKey(void);
+
 bool Keeper_HasItemFlag(uint8_t flag);
+
+/* keeper_flags2 (0xF440) possession test — same shape as
+ * Keeper_HasItemFlag, for the step-5C items. */
+bool Keeper_HasItemFlag2(uint8_t flag);
 
 #ifdef __cplusplus
 }

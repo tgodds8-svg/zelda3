@@ -15,6 +15,7 @@
 #include "tagalong.h"
 #include "messaging.h"
 #include "assets.h"
+#include "keeper/keeper_stats.h"  /* The Keeper: Maintenance Key big-key bit */
 
 // todo: move to config
 static const uint16 kBossRooms[] = {
@@ -6418,6 +6419,13 @@ void Module_PreDungeon() {  // 82821e
   Dungeon_LoadEntrance();
   uint8 d = cur_palace_index_x2;
   link_num_keys = (d != 0xff) ? link_keys_earned_per_dungeon[d == 2 ? 0 : (d >> 1)] : 0xff;
+  /* The Keeper: the Maintenance Key is the Big Key. If Gerald
+   * holds it, the current dungeon's big-key bit is set on entry,
+   * so big-key doors and chests open (Keeper_ApplyMaintenanceKey
+   * is a no-op without the flag or outside a dungeon). Design
+   * note in src/keeper/keeper_stats.c: this makes the key
+   * universal across dungeons. */
+  Keeper_ApplyMaintenanceKey();
   Hud_Rebuild();
   dung_num_lit_torches = 0;
   hdr_dungeon_dark_with_lantern = 0;

@@ -407,3 +407,69 @@
 407: The Super nods, slow.[2]"All right, [Name]. The[3]building talks about you now.[Waitkey][Scroll]The Maintenance Key is on[2]floor six, behind the paint[3]cans. Don't tell Willie.[Waitkey][Scroll]Zone 1 cleared. The lobby[2]is yours. Now go up."
 408: Floor six, behind the[2]paint cans. That's all I'm[3]saying, [Name].
 409: LAKEVIEW KEEP[2]COMMUNITY HOMES[3]Most of the letters are dark.[Waitkey][Scroll]What stays lit spells[2]THE KEEPER.
+410: Sixty years ago this place[2]was brand new, [Name].[3]Ribbon cutting. Smiling[Waitkey][Scroll]families. The lake was real[2]then. They paved it over.[3]The city forgot the lake.
+411: Listen more than you talk.[2]Help before anybody asks.[3]That is how this building[Waitkey][Scroll]decides who you are, baby.[2]It started on you already.
+412: They took everything from[2]you, didn't they? Sit down.[3]Eat something. The building[Waitkey][Scroll]forgets fast, [Name]. We[2]don't. You start again here.[3]Floor one. With us.
+413: The runner starts at the[2]mailboxes every morning.[3]Same route, same time.[Waitkey][Scroll]Catch him by the loading[2]dock if you want a number.[3]Tell him the kids sent you.
+414: You came back! We knew it.[2]Willie can take your stuff,[3]not your name. The lobby is[Waitkey][Scroll]yours again, [Name]. We[2]never stopped watching the[3]doors for you.
+415: Miss Johnson says the[2]building was somebody's[3]promise once. We think[Waitkey][Scroll]you are the part where[2]somebody keeps it.
+416: Word is Willie is asking[2]about you. He asks loud.[3]That means he is worried.[Waitkey][Scroll]Men who are sure don't ask.[2]They just come. Remember.
+417: He says nothing. He puts[2]a wrapped sandwich and a[3]bottle of water on the[Waitkey][Scroll]counter and slides it over.[2]Eat, [Name]. The building[3]still owes you breakfast.
+418: Floors eleven to fifteen[2]belong to the Bookie. He[3]counts everything twice.[Waitkey][Scroll]Pay what you owe. Never[2]owe what you can't pay.[3]That is the whole sermon.
+419: Pick three numbers, any[2]three. Straight pays big.[3]Box it and you win smaller,[Waitkey][Scroll]but any order counts. Draw[2]is at sundown, every day.[3]Same time. No excuses.
+420: You want a tip? Watch the[2]laundry room board. Same[3]numbers keep showing up.[Waitkey][Scroll]The building repeats itself[2]when nobody is listening.[3]Play what repeats, [Name].
+421: I've been up to fifteen[2]today. The Bookie's boys[3]are nervous. Something big[Waitkey][Scroll]is moving through the[2]Commerce Zone. Money with[3]no name on it. Watch out.
+422: My father was the first[2]Super of this building.[3]Willie made me his eyes.[Waitkey][Scroll]No more. You want the back[2]stairs? Take them. I will[3]hold the door this time.
+423: Willie never comes himself.[2]He sends the building after[3]you. Grievances. Favors.[Waitkey][Scroll]People you trust, turned[2]sideways. Watch your friends[3]closer than your enemies.
+424: Baby, you are the talk of[2]seventeen. Polite. Listens.[3]Doesn't grab. Do you know[Waitkey][Scroll]how rare that is in this[2]building? You just got[3]yourself some friends.
+425: We hear everything, honey.[2]Every floor, every door.[3]Willie's boys meet on[Waitkey][Scroll]twenty-six at midnight.[2]Fur coat. Loud voice. Small[3]man. You heard nothing here.
+426: Willie is turning your[2]friends sideways, baby.[3]Grievances. Old debts.[Waitkey][Scroll]He tells them you think[2]you are better than them.[3]You are not. Tell them that.
+427: Look what the building[2]dragged back in. Sit, baby.[3]You are broke, not broken.[Waitkey][Scroll]We saved you a plate. We[2]saved you a lot more than[3]that. Welcome home, [Name].
+428: Uh-uh. We don't do that[2]here, baby. You want our[3]ears, you bring respect.[Waitkey][Scroll]Come back when you remember[2]how to act like somebody[3]raised you right.
+429: You are Gerald. I know[2]every number in this[3]building, including yours.[Waitkey][Scroll]Eleven to fifteen is mine.[2]Order is mine. Do not make[3]a mess I have to count.
+430: The numbers run clean[2]here because I run them.[3]Straight or box, the draw[Waitkey][Scroll]is at sundown. Pay what[2]you owe, when you owe it.[3]I hate disorder. And debt.
+431: I have watched you, Gerald.[2]You help people and ask for[3]nothing. That does not add[Waitkey][Scroll]up. Nothing in this building[2]is free. Except you seem[3]to be. That... interests me.
+432: You owe the house, Gerald.[2]I do not chase. I wait. The[3]building is patient, and so[Waitkey][Scroll]am I. Pay it, or stop[2]climbing. Those are the[3]numbers. They do not change.
+433: The barbershop table is[2]neutral ground, Gerald.[3]Nobody gets jumped there.[Waitkey][Scroll]Sit in. Lose a little.[2]Listen a lot. You will hear[3]things no money can buy.
+434: Well. The lobby boy, all[2]the way up to sixteen.[3]I am Silk. I run the Life[Waitkey][Scroll]Floors. Music, parties,[2]pretty danger. Smile, baby.[3]Everybody here is watching.
+435: I am the most competent[2]person in Willie's operation[3]and I will tell you so[Waitkey][Scroll]myself, because flattery[2]bores me. Be careful with[3]charm, Gerald. Even mine.
+436: Nothing on my floors has[2]to end in a fight. Talk to[3]me. Dance. Lose at cards[Waitkey][Scroll]gracefully. I have ended[2]wars with a song and a[3]drink. Try me. Surprise me.
+437: Willie is done, Gerald, and[2]we both know it. I am not[3]going down with a fungus.[Waitkey][Scroll]I choose the building. I[2]choose the people in it.[3]Do not make me regret it.
+438: Oh, baby. No. You do not[2]walk onto my floors and[3]talk to me like that.[Waitkey][Scroll]The music stops. The room[2]stops. Leave, before I[3]decide you are not worth it.
+439: Hold it right there, son.[2]Floors twenty-one to[3]twenty-five are mine.[Waitkey][Scroll]Willie's muscle. That's me.[2]Big Termite. Got business,[3]or you got a death wish?
+440: Willie says jump, I ask[2]how high. That is the job.[3]But lately... the orders[Waitkey][Scroll]don't sit right. Good people[2]getting hurt for nothing.[3]A man thinks about that.
+441: All right, Gerald. I am not[2]cruel. I never was. I just[3]followed orders too long.[Waitkey][Scroll]Go on up. Tell Willie Big[2]Termite finally picked a[3]side. His own.
+442: Huh. You walk like a man[2]who has been broken and kept[3]going. I know that walk.[Waitkey][Scroll]I am not stopping you. I[2]am not fighting you either.[3]Go. Do what I couldn't.
+443: Turn around, little man.[2]Willie's floors, Willie's[3]rules. I don't want to hurt[Waitkey][Scroll]you, but I will if I have[2]to. That is the job. Go.
+444: Well, well. The lobby boy.[2]Come to see the king, baby[3]boy? Look around. Thirty[Waitkey][Scroll]floors. Ten thousand people.[2]All of it mine. All of it.[3]Bow or bounce. Your pick.
+445: Baby boy... I have eaten[2]men who thought they were[3]meals. (He straightens his[Waitkey][Scroll]cuff links, and offers[2]Gerald a seat.) Sit down.[3]Let us talk like men.
+446: That boy ain't lucky. Lucky[2]runs out. That boy is[3]something else and he don't[Waitkey][Scroll]even know it yet. That's the[2]dangerous kind. That is you,[3]Gerald. And I see you now.
+447: Wait. Wait. You don't...[2]you don't understand. The[3]coat. The men. They were[Waitkey][Scroll]all... Look at me. Just look[2]at me. There is nothing.[3]There never was. Please.
+448: You think you can walk in[2]here? My house? My floors?[3]Get out of my sight, boy.[Waitkey][Scroll]You are nothing. You were[2]always nothing. The building[3]belongs to Willie Green.
+449: Welcome to the Lord's house,[2]child. Third floor. We pray[3]for this building every[Waitkey][Scroll]Sunday. Every soul in it.[2]Even the ones who don't[3]deserve it. Especially them.
+450: You stir the building up,[2]young man. People talk.[3]I hear it all in confession.[Waitkey][Scroll]Be careful. Influence is a[2]quiet weapon, and I have[3]wielded it longer than you.
+451: The church does not take[2]sides, child. It takes[3]offerings. You are not[Waitkey][Scroll]welcome in this house until[2]you learn respect for it.[3]Now go. The Lord is busy.
+452: So. The little keeper comes[2]down. Sixty years of grief[3]calling my name, and it[Waitkey][Scroll]sends me... you. A boy who[2]helps. How... unexpected.[3]How... delicious.
+453: [Speed 00]Am I my brother's[2]keeper? Answer me true,[3]little keeper. The building[Waitkey][Scroll]is listening. I am[2]listening. Choose.[Choose]
+454: Yes, I am.[2]No, I am not.
+455: Then you already know.[2]Loyalty, freely given.[3]Nothing owed. Nothing asked.[Waitkey][Scroll]Sixty years, and no one[2]ever answered me true.[3]Go up, keeper. Go up.
+456: Then go back up, little[2]keeper, and feed me the[3]same old grief. The building[Waitkey][Scroll]will keep breaking. I will[2]keep eating. That is the[3]deal. It always was.
+457: Buy. Sell. Hock. Everything[2]has a price, even you, kid.[3]Especially you. Neutral.[Waitkey][Scroll]Money is money. Respect[2]is money too, eventually.[3]Let's do business.
+458: You can hock it when you[2]are broke. Buy it back[3]later. But my price is my[Waitkey][Scroll]price, and it is never the[2]same as what I paid you.[3]That is how the shop eats.
+459: For you? I will hold it.[2]A week. Nobody else touches[3]it. But don't make me regret[Waitkey][Scroll]it, Gerald. I hold things[2]for friends. I sell things[3]to everybody else.
+460: Unique piece. Short window.[2]You waited. Somebody else[3]didn't. That's the game.[Waitkey][Scroll]Come back with money next[2]time. Or don't. I sell to[3]whoever shows up first.
+461: The burner buzzes. Kids on[2]bikes, Willie's boys are[3]moving boxes out of floor[Waitkey][Scroll]twenty-six tonight. Big[2]boxes. Quiet men. Thought[3]you'd want to know, [Name].
+462: The burner buzzes. The girls[2]on seventeen, the Bookie's[3]boys are nervous tonight.[Waitkey][Scroll]Money with no name on it[2]is moving up. Watch the[3]elevator. Watch your back.
+463: The burner buzzes. Runner[2]says the draw's at sundown,[3]same as always. Word is the[Waitkey][Scroll]number is hot tonight. Play[2]what repeats. Play it[3]straight if you feel lucky.
+464: The burner buzzes. The Super[2]says Willie knows your name[3]now, Gerald. He knows your[Waitkey][Scroll]floor. Stay out of the[2]stairwells after dark.[3]Use the back stairs, kid.
+465: WORKING FLOORS[2]FLOORS 6 - 10[3]Families live here. Keep[Waitkey][Scroll]your voice down and your[2]hands to yourself. The[3]Super sees everything.
+466: COMMERCE ZONE[2]FLOORS 11 - 15[3]Numbers. Pawn shop.[Waitkey][Scroll]Barbershop. The Bookie[2]counts everything twice.[3]Pay what you owe.
+467: LIFE FLOORS[2]FLOORS 16 - 20[3]Music. Parties. Danger[Waitkey][Scroll]with a smile. Silk runs[2]these floors. Mind your[3]manners. Mind your heart.
+468: THE MUSCLE[2]FLOORS 21 - 25[3]Willie's enforcers. Armed.[Waitkey][Scroll]Territorial. No social[2]workarounds past this[3]point. Walk careful.
+469: WILLIE'S WORLD[2]FLOORS 26 - 30[3]Penthouse operation. His[Waitkey][Scroll]office. His entourage. His[2]mythology. You are a long[3]way from the lobby now.
+470: THE BELOW[2]BELOW FLOOR 1[3]Nobody talks about it.[Waitkey][Scroll]Do not go down. Do not[2]knock. Do not answer if[3]something knocks back.
+471: Hey. Hey, man. You helped[2]me yesterday. I remember.[3]Willie keeps his stash[Waitkey][Scroll]behind the boiler room,[2]floor twenty-one. Don't say[3]who told you. Don't. Please.
+472: Numbers run every day.[2]Ten rupees, one number in[3]ten. Hit it, the pot's[Waitkey][Scroll]yours. A hundred back.[Scroll]You feeling lucky?[Scroll]    > Bet ten rupees[Scroll]       Walk away[Choose]
+473: That's the number! A[2]hundred rupees, straight[3]up. The runner pays out,[Waitkey][Scroll]grinning, and counts it[2]twice. Play it again[3]sometime, [Name].
+474: Not the number. The runner[2]pockets your ten and[3]shrugs. The draw's[Waitkey][Scroll]tomorrow too. Same time,[2]same corner. Same luck,[3]maybe.
+475: Ten rupees to play, and[2]you ain't got ten. Come[3]back when your pockets[Waitkey][Scroll]aren't as light as your[2]luck, [Name].

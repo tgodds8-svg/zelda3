@@ -1,187 +1,97 @@
-# The Keeper
+# Zelda3
 
-A top-down action-adventure built on the bones of classic SNES-era Zelda —
-real-time exploration, item-gated progression, dungeon-style zones — set
-entirely inside Lakeview Keep, a 30-story inner-city housing project.
-Gerald ("Little Mac"), an unassuming young man, wanders into the most
-dangerous building in the city and slowly, accidentally, becomes its legend.
+A reimplementation of Zelda 3.
 
-> **Status (2026-12-06): fork live at https://github.com/tgodds8-svg/zelda3
-> — Luke gave the go-ahead ("Run it") and this foundation is pushed.
-> Vanilla engine binary PROVEN to build on Linux (2026-12-06:
-> `make -j$(nproc) zelda3`, exit 0, produced a 1,729,216-byte `zelda3`
-> ELF). **Luke supplied his own U.S. ALTTP ROM (2026-12-06); its
-> SHA256 matched the expected hash exactly, `make -j$(nproc)` built
-> `zelda3_assets.dat` (668 KB), and the vanilla game was PROVEN to run
-> to the title screen under Xvfb (screenshot evidence on file). The
-> ROM and the assets file are NOT in this repo — both are gitignored.
-> TODO step 4 PART DONE 2026-12-06, commit `cb1e1371c289ef894f57bed92e3db7e311458bba`:
-> Lobby World slice — lobby reskin (bed → waiting-area table/chairs),
-> Keeper NPC sprites (Miss Johnson / Store Owner / Super / Runner /
-> Kids by type+area), dialogue msg 397–408, Bike grants the dash.
-> Kids path verified end-to-end in-game: greeting (Respect +15),
-> Bike grant, "Nice wheels", dash works, SRAM round-trip (Respect 15,
-> HAS_BIKE, Kids trust 80). NOT yet walked: the Kakariko NPCs
-> (Miss Johnson / Store Owner / Runner) and the Respect-50 Super
-> hint — same handler code path, but the overworld trek wasn't
-> completed in this session (7 deaths, blind keys, 3-heart file).
-> Gerald art is still the vanilla placeholder; outdoor terrain is
-> still Hyrule field.
-> Next: TODO step 5 — finish the Respect-50 walk to the Super, then
-> dialogue, items, and zones 2–6 + the Below. Follow-up attempt
-> 2026-12-06 (after the push): a live-memory supervisor drove Link
-> on foot to area 43 and north to area 27, but the westward route
-> to Kakariko through the Haunted Grove maze + soldier patrols was
-> not completed, and a test placement of the Kakariko NPCs in area
-> 44 got them spawning but dialogue could not be triggered reliably
-> (river/door navigation, proximity gate). All test changes were
-> reverted and verified byte-identical to commit cb1e137; the
-> Respect-50 Super hint remains unproven in-game.
+Our discord server is: https://discord.gg/AJJbJAzNNJ
 
-## The game in one paragraph
+## About
 
-Gerald arrives at The Keeper for small reasons — a friend who lives there,
-a debt to collect — and gets pulled floor by floor into Willie Green's
-operation. Money, Power, and Respect replace Zelda's hearts and magic as
-the resource system. Each floor zone is a dungeon with a gatekeeper, a key
-item or relationship, and a lieutenant at its peak. Willie Green is the
-Agahnim: the obvious villain, the face the building fears. Beat him, and
-the basement door opens — the Candyman, the building's accumulated grief
-made real, is the Ganon underneath everything. The question on the sign
-over the door — *Am I my brother's keeper?* — is the final test.
+This is a reverse engineered clone of Zelda 3 - A Link to the Past.
 
-## Engine base
+It's around 70-80kLOC of C code, and reimplements all parts of the original game. The game is playable from start to end.
 
-- **Engine:** [snesrev/zelda3](https://github.com/snesrev/zelda3) — a
-  reverse-engineered C reimplementation of *The Legend of Zelda: A Link to
-  the Past*, ~70–80k lines of C, playable start to end. MIT licensed.
-- **Copyright / attribution:** snesrev/zelda3 is Copyright (c) 2022
-  snesrev and Copyright (c) 2021 elzo_d, MIT License — see `LICENSE.txt`
-  in the engine repo. That license file and copyright notice must stay
-  in every copy. The Keeper's own writing, design, dialogue, and new
-  code are Luke's original work; the engine is not his and is not
-  claimed as his.
-- **What the engine does NOT ship:** any Nintendo assets. Levels, images,
-  music, and text all come from the player's own ROM at build time.
+You need a copy of the ROM to extract game resources (levels, images). Then once that's done, the ROM is no longer needed.
 
-## Project shape (decision)
+It uses the PPU and DSP implementation from [LakeSnes](https://github.com/elzo-d/LakeSnes), but with lots of speed optimizations.
+Additionally, it can be configured to also run the original machine code side by side. Then the RAM state is compared after each frame, to verify that the C implementation is correct.
 
-**Fork** `snesrev/zelda3` into Luke's GitHub account (`tgodds8-svg`) and
-build The Keeper on top of that fork. A fork is the right shape because:
+I got much assistance from spannerism's Zelda 3 JP disassembly and the other ones that documented loads of function names and variables.
 
-- it keeps the full engine history, the MIT license, and attribution
-  intact and visible;
-- the engine's existing GitHub Actions workflow (`.github/workflows/
-  build.yaml`, Linux + Mac, `make zelda3`) keeps working unchanged;
-- Keeper work lands as commits on top, clearly separate from upstream.
+## The Keeper (this fork)
 
-A fork of a public repo is **public**. The Keeper design document
-(`The_Keeper___Game_Design_Document-1_2_4bmf.pdf`) is **NOT** in this
-repo and must not be added to a public fork — the mapping doc below
-summarises the design in Keeper's own words instead. If Luke ever wants
-the full GDD in the repo, that is his call to make explicitly.
+This fork turns Zelda 3 into **The Keeper** — a top-down action-adventure set in Lakeview Keep, a 30-story housing project. Gerald ("Little Mac") replaces Link; Money / Power / Respect replace hearts/magic. See `docs/keeper-mapping.md` for the full design mapping and `TODO.md` for the step-by-step build plan.
 
-Keeper's own files live in `docs/` and `src/keeper/` (see below). Everything
-else is upstream engine code, untouched until a Keeper change needs it.
+Status (2026-12-06, step 5 done): Lobby World (Zone 1) plays end-to-end — Kids → Bike, Respect 50, Super's hint (msg 406) and the Zone 1 cleared flag are all proven in-game; all 13 Keeper NPCs have dialogue (msgs 409–470); all nine Keeper items (Bike through Bluetooth Speaker) are implemented through `Link_ReceiveItem`; the Numbers game is playable and proven in-game (win/lose/broke all verified); zones 2–6 and the Below are labelled in the dungeon data, bosses mapped but AI untouched. Cee-lo, barbershop cards and pool are still pending. You need your own U.S. A Link to the Past ROM (`zelda3.sfc`, never committed) to build the assets.
 
-## ROM requirement — read this first
+Build (Linux): `make -j$(nproc) zelda3 SDLFLAGS="-lSDL2 -lm"` (the `SDLFLAGS` override is needed if `libsdl2-dev` is not installed). Rebuild assets after data edits with `make zelda3_assets.dat` — **never run `restool.py --extract-from-rom` after Keeper edits exist**; it overwrites `assets/dialogue.txt` and all overworld/dungeon YAMLs from the ROM.
 
-You **cannot** build a playable Keeper without your own legally dumped
-U.S. copy of *A Link to the Past*. The repo ships no ROM and no assets,
-and nobody here will fetch, link, or supply one.
+## Additional features
 
-1. Place your ROM in the repo root, named exactly `zelda3.sfc`.
-   It must be the U.S. version, SHA256
-   `66871d66be19ad2c34c927d6b14cd8eb6fc3181965b6e517cb361f7316009cfb`
-   (per the engine's `BUILDING.md`).
-2. Extract the assets — Windows: double-click `extract_assets.bat`;
-   Linux/Mac: the `zelda3_assets.dat` target in the `Makefile` runs
-   `assets/restool.py --extract-from-rom`. This creates
-   `zelda3_assets.dat`.
-3. After extraction the ROM is no longer needed. Keep
-   `zelda3_assets.dat` next to the executable if you move it.
+A bunch of features have been added that are not supported by the original game. Some of them are: basic widescreen, shaders, 240 vertical res, hi-res mode7 map, MSU-1 audio, item switching, and over 30 bugfixes.
 
-**Where the build stops without a ROM:** `make` builds the `zelda3`
-binary target without a ROM (that is what the engine's CI does:
-`make -j$(nproc) zelda3`). Proven on this VM 2026-12-06: exit 0,
-1,729,216-byte ELF. But the default `make all` target also
-builds `zelda3_assets.dat`, and that step fails without `zelda3.sfc`
-in the repo root — verified 2026-12-06: `assets/util.py` raises
-`Could not find any ROMs (zelda3.sfc, zelda3.smc)`, `make: ***
-[Makefile:30: zelda3_assets.dat] Error 1`. No assets, no playable
-game. The binary alone cannot run Keeper.
+## Building
 
-**Verified with Luke's own ROM (2026-12-06):** he supplied his own
-U.S. ROM; SHA256 matched the expected hash exactly
-(`66871d66be19ad2c34c927d6b14cd8eb6fc3181965b6e517cb361f7316009cfb`).
-`make -j$(nproc)` then exited 0 and built `zelda3_assets.dat`
-(668 KB) alongside the binary, and `./zelda3` was proven to run to
-the title screen under Xvfb (headless note: this VM has no audio
-device, so the run used `SDL_AUDIODRIVER=dummy`). The ROM
-(`zelda3.sfc`) and `zelda3_assets.dat` are both gitignored and are
-NOT in this repo — they live only in the local build checkout.
+You must self-build for now. Steps for 64-bit Windows:<br>
+(0) Download [Python](https://www.python.org/ftp/python/3.11.4/python-3.11.4-amd64.exe) and install with "Add to PATH" checked<br>
+(1) Click the green button "Code > Download ZIP" on the github page and extract the ZIP<br>
+(2) Place your USA rom named zelda3.sfc in that folder<br>
+(3) Download [TCC](https://github.com/FitzRoyX/tinycc/releases/download/tcc_20230519/tcc_20230519.zip) and [SDL2](https://github.com/libsdl-org/SDL/releases/download/release-2.28.2/SDL2-devel-2.28.2-VC.zip) and extract each ZIP into the "third-party" subfolder<br>
+(4) Double-click "get_python_libs.bat" in the main dir.<br>
+(5) Double-click "extract_assets.bat" in the main dir. This will create zelda3_assets.dat.<br>
+(6) Double-click "run_with_tcc.bat" in the main dir. This will create zelda3.exe and run it.<br>
+(7) Configure with zelda3.ini in a text editor like notepad++<br>
 
-## Building (once the fork exists)
+For other platforms and compilers, see: https://github.com/snesrev/zelda3/blob/main/BUILDING.md
 
-Linux / macOS (from the engine's `BUILDING.md`):
+## Usage and controls
 
-```sh
-git clone https://github.com/tgodds8-svg/zelda3.git   # the Keeper fork
-cd zelda3
-python3 -m pip install -r requirements.txt
-# Ubuntu/Debian: sudo apt install libsdl2-dev
-# macOS: brew install sdl2
-# place your zelda3.sfc in this folder, then:
-make -j$(nproc)
-./zelda3
-```
+The game supports snapshots. The joypad input history is also saved in the snapshot. It's thus possible to replay a playthrough in turbo mode to verify that the game behaves correctly.
 
-Windows: Python 3.11 + TCC + SDL2 into `third_party/`, then
-`get_python_libs.bat`, `extract_assets.bat`, `run_with_tcc.bat`
-(full steps in the engine README). Controls are in `zelda3.ini`.
+The game is run with `./zelda3` and takes an optional path to the ROM-file, which will verify for each frame that the C code matches the original behavior.
 
-Android: the upstream engine has no Android target in this repo. The
-community Android ports of zelda3 (e.g. `zelda3-android`, Moon Pearl)
-are the reference for a later Android step — PC first, Android second.
+| Button | Key         |
+| ------ | ----------- |
+| Up     | Up arrow    |
+| Down   | Down arrow  |
+| Left   | Left arrow  |
+| Right  | Right arrow |
+| Start  | Enter       |
+| Select | Right shift |
+| A      | X           |
+| B      | Z           |
+| X      | S           |
+| Y      | A           |
+| L      | C           |
+| R      | V           |
 
-## The mapping (short version)
+The keys can be reconfigured in zelda3.ini
 
-Full mapping: `docs/keeper-mapping.md`.
+Additionally, the following commands are available:
 
-| Keeper | Zelda3 engine role |
-|---|---|
-| Gerald ("Little Mac") | Link (`src/player.c`, `Link_Main`) |
-| Willie Green | Agahnim — the face villain, beaten before the basement |
-| The Candyman (basement) | Ganon — the real power underneath |
-| Money / Power / Respect | Rupees / sword & heart progression / new Respect variable — replaces hearts + magic as the HUD (`src/hud.c`) |
-| Lakeview Keep, 30 floors | Light World overworld + dungeons (`src/overworld.c`, `src/dungeon.c`) |
-| The Below (basement) | Dark World — the world underneath |
-| Bike | Pegasus Boots (speed) |
-| Good Suit | Tunic upgrade (how every NPC reads Gerald) |
-| Bluetooth Speaker | Flute/Ocarina (music shifts NPC behaviour) |
-| Maintenance Key | Dungeon Big Key / key item |
-| NPC memory | New module: `src/keeper/npc_memory.c` — NPCs remember how Gerald treated them |
+| Key | Action                |
+| --- | --------------------- |
+| Tab | Turbo mode |
+| W   | Fill health/magic     |
+| Shift+W   | Fill rupees/bombs/arrows     |
+| Ctrl+E | Reset            |
+| P   | Pause (with dim)                |
+| Shift+P   | Pause (without dim)                |
+| Ctrl+Up   | Increase window size                |
+| Ctrl+Down   | Decrease window size                |
+| T   | Toggle replay turbo mode  |
+| O   | Set dungeon key to 1  |
+| K   | Clear all input history from the joypad log  |
+| L   | Stop replaying a shapshot  |
+| R   | Toggle between fast and slow renderer |
+| F   | Display renderer performance |
+| F1-F10 | Load snapshot      |
+| Alt+Enter | Toggle Fullscreen     |
+| Shift+F1-F10 | Save snapshot |
+| Ctrl+F1-F10 | Replay the snapshot |
+| 1-9 | Load a dungeons playthrough snapshot |
+| Ctrl+1-9 | Run a dungeons playthrough in turbo mode |
 
-## Keeper's own files (this foundation)
 
-- `docs/keeper-mapping.md` — zone-by-zone, item-by-item, NPC-by-NPC
-  mapping from the design document onto engine systems.
-- `src/keeper/npc_memory.h`, `src/keeper/npc_memory.c` — the
-  interaction thread: NPC memory. NPCs remember help, respect, bribes,
-  threats, and fights, and their dialogue changes accordingly. Wired
-  into the build and the save system (TODO steps 2–3): trust is packed
-  into the save block and survives reload.
-- `src/keeper/keeper_stats.h`, `src/keeper/keeper_stats.c` — Respect
-  and Power stats, Keeper item flags (Bike, Burner Phone, Maintenance
-  Key), and the save-block layout (magic `0x4B`, Respect/Power,
-  NPC blob). Added in TODO step 3.
-- `TODO.md` — the exact engine files to modify next, in order.
+## License
 
-## What is NOT in this build
-
-- No ROM, no extracted assets, no `zelda3_assets.dat`.
-- No reskinned sprites, maps, or dialogue yet — those come after the
-  fork, once the engine builds cleanly from a ROM.
-- Zones 2–6 and the Below are mapped, not built.
-- The web prototype (artifact slug `the-keeper`) is a separate track
-  and is untouched by this repo.
+This project is licensed under the MIT license. See 'LICENSE.txt' for details.

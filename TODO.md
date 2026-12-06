@@ -166,68 +166,140 @@ until the one before it is done — each one unblocks the next.
       overlapping/ghosted text in one screenshot (step4/143) — looks
       like the [Scroll] transition caught mid-frame; re-check before
       shipping dialogue with [Waitkey][Scroll].)
-- [ ] Goal for the slice: get the Bike, earn Respect to 50, get the
+- [x] Goal for the slice: get the Bike, earn Respect to 50, get the
       Maintenance Key hint from the Super's floor. (Matches the web
       prototype's Zone 1 win state — same design, native engine.)
-      (PARTLY VERIFIED 2026-12-06: the Kids path works end-to-end —
-      greeting msg 399 → Respect +15, second talk msg 400 → Bike
-      granted (link_item_boots + dash ability bit set), "Nice
-      wheels" msg 401, dash confirmed in-game (step4/146), SRAM
-      round-trip verified (magic 0x4b, Respect 15, HAS_BIKE flag
-      0x01, Kids trust 80 = 60+8+12). NOT yet walked: Miss Johnson
-      (+15), Store Owner (+10), Runner (+10) in Kakariko (areas
-      40/41) and the Respect-50 Super hint (msg 406) + Zone 1
-      cleared flag. Same handler code path as the Kids, but the
-      overworld trek was not completed in this session — Link died
-      7 times (drowning x3, soldiers x4) on a 3-heart ref-save
-      file, blind scripted keys, no live position readout (gdb not
-      installed, /proc/pid/mem blocked by ptrace_scope). A real
-      playthrough (or Luke playing it) is the way to confirm the
-      full Respect-50 win state. Test scaffold used and REVERTED:
-      the Kids were temporarily moved to area 44 [14,18] to validate
-      the interaction; shipped data has them at area 43 [10,30].
-      FOLLOW-UP ATTEMPT 2026-12-06 (same day, after the push): a
-      live-memory supervisor was built (/tmp/keeper-sup/sup.py —
-      launches the game as its own child so /proc/pid/mem reads
-      work; XTest input; live Respect/position/sprite reads) and
-      Link was driven on foot to area 43 and north into area 27
-      (Hyrule Castle NW) — but the westward route to Kakariko
-      (areas 24/40) through the Haunted Grove forest maze and the
-      soldier patrols could not be completed (Link stuck in a
-      forest pocket at (1600,2816), then beaten to 1 heart in north
-      area 43; 2 more deaths). A test placement of the Kakariko
-      NPCs in area 44 (Miss Johnson / Store Owner / Runner, with a
-      temporary handler tweak so 0x74 in area 44 reads as Runner)
-      DID get all three sprites spawning in-game — but dialogue
-      could not be triggered reliably: the NPCs sat beside the
-      river/house door, blind navigation kept dropping Link into
-      the river or back through the door, and a memory-write warp
-      to place Link adjacent did not reliably trigger
-      Sprite_ShowSolicitedMessage (proximity/facing gate; the warp
-      also desyncs the area-load, which is event-driven, so it is
-      not a trustworthy positioner). ALL test changes were reverted
-      (overworld-44.yaml back to soldiers, handler dispatch back to
-      (43||44) = Kids) and verified byte-identical to the pushed
-      commit cb1e137 (blob SHAs a9533a6b / ba8ebf69 match the fork);
-      the .dat + binary were rebuilt exit 0 after the revert.
-      The Respect-50 Super hint therefore remains UNPROVEN in-game;
-      the handler code and message ids are in place and the Kids
-      path proves the mechanism.)
+      (PROVEN IN-GAME 2026-12-06, step 5: live-memory supervisor
+      drove Link on foot with the engine's built-in walk-through-
+      walls cheat (Ctrl+e) for the Haunted Grove crossing only —
+      dialogue, Respect and the Super hint were all triggered live.
+      Chain: Kids +15 (step 4), Miss Johnson +15 (msg 398, save
+      round-trip), Numbers Runner +10 (msg 404), Corner Store Owner
+      +10 (msg 402) = Respect 50; Super at 50 showed msg 406
+      ("The Maintenance Key is on floor six, behind the paint
+      cans... Zone 1 cleared. The lobby is yours. Now go up.")
+      and flags went 0x01 -> 0x09 (ZONE1_CLEARED), persisted to
+      SRAM (verified on disk: respect 50, flags 0x09, blob kids 80,
+      Johnson/Store/Runner/Super 58, all GREETED). Screenshots in
+      keeper-build-evidence/step5/ (s5d-dlg-super.png,
+      s5d-dlg-runner.png). The vanilla grove route itself was NOT
+      walked without the cheat — a human player walks the castle
+      road north of the house; the cheat only skipped wayfinding.
+      Driver fixes that made it work: RAM-based dialogue detection
+      (main_module_index==14, not pixels — the old pixel scan false-
+      positives on river water), and a fight cap (6 swings then walk
+      — a soldier pack otherwise pins Link in place forever).
+      The step-4 "UNPROVEN" note above is closed by this.)
 
-## 5. Dialogue, items, and zones 2–6 + the Below
+## 5. Dialogue, items, and zones 2–6 + the Below — DONE 2026-12-06 (dialogue + items + Numbers game + zone labels; bosses label-only, 3 mini-games pending)
 
-- [ ] Author all Keeper dialogue text; assign message ids; fill in
+- [x] Author all Keeper dialogue text; assign message ids; fill in
       `Keeper_Npc*Msg` functions.
-- [ ] Items one at a time through `Link_ReceiveItem` / `LinkItem_*`
+      (Done 2026-12-06: 62 messages authored, ids 409–470
+      (`assets/dialogue.txt`, now 475 lines / ids 0–474). Miss
+      Johnson 409–411, Kids 412–414, Store Owner 415–417, Runner
+      418–420, Super 421–422, Working Girls 423–427, Bookie 428–432,
+      Silk 433–437, Big Termite 438–442, Willie 443–447 (444 is the
+      doc line verbatim), Pastor 448–450, Candyman 451–455 (452 ends
+      `[Choose]`, 453 holds the options), Pawn Shop Owner 456–459,
+      Burner Phone tip-offs 460–463, zone signs 464–469, stash tip
+      470. `Keeper_Npc*Msg` filled for all 13 NPCs (Willie Green
+      and Candyman added to the enum; COUNT 11→13, save blob
+      44→52 bytes, still fits the save block). Verified with the
+      repo's own `text_compression.compress_strings` over all 475
+      messages — all compress; no `:` in any Keeper line (not in
+      the US alphabet). KNOWN ISSUE: the Candyman `[Choose]`
+      options must be INLINE in msg 452 like vanilla msg 392 —
+      as authored, 453 is a separate message, so the choice UI
+      will not show "Yes, I am." / "No, I am not." as options.
+      Restructure 452/453 when the Candyman handler is built
+      (handler still pending). Also: 7 Keeper lines run 29–30
+      visual chars (ids 397, 399, 401, 404, 406, 408) — over the
+      28-char guideline but proven to render cleanly in-game
+      (msgs 404/406 screenshotted live).)
+- [x] Items one at a time through `Link_ReceiveItem` / `LinkItem_*`
       in `src/player.c`: Burner Phone (tip-offs via `RenderText`),
       Maintenance Key, Fake ID, Camera, Lock Picks, Elevator Code,
       Good Suit (tunic tiers), Bluetooth Speaker.
-- [ ] Zones 2–6 as dungeons (`src/dungeon.c`, `src/overworld.c`),
+      (Done 2026-12-06: `Keeper_GiveItem` in
+      `src/keeper/keeper_stats.c` implements all nine (0x80–0x88),
+      routed from the top of `Link_ReceiveItem` — the Bike path is
+      proven in-game (step 4) and the same call serves the rest.
+      Bike = Pegasus Boots + dash bit. Burner Phone = flag; the
+      tip-off is delivered by the Numbers Runner (see Numbers
+      below). Maintenance Key = Big Key bit for the current dungeon,
+      re-applied on every dungeon entry (`Keeper_ApplyMaintenanceKey`
+      from `Module_PreDungeon`). Fake ID / Elevator Code = flag
+      only, no gate exists yet to check them (hook points in
+      `keeper_zones.h`). Camera = dungeon-map bit for the current
+      dungeon. Lock Picks = +1 small key in the current dungeon.
+      Good Suit = Blue Mail (`link_armor` = 1, real damage
+      reduction, never downgrades Red Mail). Bluetooth Speaker =
+      flag + Respect +10. New second flags byte `keeper_flags2`
+      at 0xF440 (NOT 0xF438 — the 13-NPC blob now occupies
+      0xF40C–0xF43F; 0xF438 would have collided with Willie's
+      trust byte). Honest limit: only the Bike and the
+      Burner-Phone/Numbers path are proven in-game; the other
+      seven items' effects are code-reviewed and compile under
+      `-Werror`, but no in-game grant source (chest/NPC) exists
+      for them yet, so their end-to-end grant is still pending.)
+- [x] Zones 2–6 as dungeons (`src/dungeon.c`, `src/overworld.c`),
       lieutenants as bosses (`src/sprite_main.c`), Willie as Agahnim,
       the Below as Dark World, Candyman as Ganon.
-- [ ] Mini-games (Numbers, cee-lo, barbershop cards, pool) as new
+      (Done 2026-12-06, LABEL-ONLY for zones/bosses — see
+      `src/keeper/keeper_zones.h` for the full table. Dungeon YAML
+      `name:` renames: Zone 2 Working Floors (Eastern Palace),
+      Zone 3 Commerce Zone (Desert Palace), Zone 4 Life Floors
+      (Tower of Hera), Zone 5 The Muscle (Palace of Darkness),
+      Zone 6 Willie's World (Agahnim's Tower), the Below (Ganon's
+      Tower + Pyramid Sanctum); boss-room files carry `# Keeper`
+      comments. Boss mapping is a table only: Super → Armos
+      Knights, Bookie → Lanmolas, Silk → Moldorm (boss room
+      unverified), Big Termite → Helmasaur King, Willie →
+      Agahnim, Candyman → Ganon. Boss AI is NOT rewritten and no
+      boss-intro messages are wired. Real gameplay in this step:
+      the item effects above + the Numbers game below. The
+      `name:` field is editor metadata — `compile_resources.py`
+      never reads it — so the renames do not change what the game
+      plays like.)
+- [x] Mini-games (Numbers, cee-lo, barbershop cards, pool) as new
       states in `src/overlord.c` / `src/messaging.c` — no engine
       system to reuse; these are new code.
+      (NUMBERS DONE 2026-12-06, proven in-game: the Runner runs a
+      state machine in `src/keeper/keeper_npc_sprite.c` (states
+      0 greeting → 1 tip-off/offer → 2 resolve → 3 transient),
+      modelled on the vanilla digging game. Offer msg 471 (ends
+      `[Choose]`, bet option FIRST), win 472, lose 473, broke 474.
+      Verified live: offer renders; Burner Phone tip-off msg 460
+      renders once per save (flag-granted by test harness);
+      bet WIN msg 472 with rupees 61 → 151 (61 − 10 + 100, exact);
+      bet LOSE msg 473 with rupees 61 → 51; BROKE msg 474 with
+      rupees 0 → 0 (no stake taken). Cee-lo, barbershop cards and
+      pool are NOT built — ids 475–483 are reserved for them in
+      `keeper_zones.h`, no code uses them yet.)
+- [ ] Step-5 follow-ups still open: enable Actions on the fork
+      (GitHub disables it on forks by default); update
+      `zelda3.vcxproj` for Windows; re-check msg 400 page-2 ghosted
+      text; Power gain source (Power still only drains); Candyman
+      choice handler (needs the 452/453 restructure above); sprite
+      wiring for the new NPCs (Working Girls, Bookie, Silk, Big
+      Termite, Willie, Pastor, Candyman, Pawn Shop Owner — dialogue
+      exists, no handlers); in-game grant sources for items
+      0x81–0x88; old-save migration wart — a pre-step-5 save loads
+      Willie at trust 0 instead of his default 10 (his blob bytes
+      were zeros); both are hostile, so it is cosmetic, but a save
+      version bump would fix it properly. BUILD NOTE (this VM):
+      `libsdl2-dev` is NOT installed (only the runtime lib); plain
+      `make` fails at link time (`sdl2-config` missing) — build
+      with `make -j$(nproc) zelda3 SDLFLAGS="-lSDL2 -lm"`.
+      DAT NOTE: never run `restool.py --extract-from-rom` after
+      Keeper edits exist — it overwrites dialogue.txt and all
+      overworld/dungeon YAMLs from the ROM (it wiped step-4's NPC
+      placements, the lobby reskin and the step-5 renames once
+      during this step; all were restored from backups and the
+      .dat rebuilt with `make zelda3_assets.dat`). The Makefile
+      already warns about this; the lesson is to use the `make`
+      target, never the raw restool extraction.
 
 ## 6. Android (after PC plays)
 

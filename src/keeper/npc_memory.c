@@ -44,6 +44,12 @@ void Keeper_NpcInit(void) {
   /* The Pastor launders Willie's money. He starts hostile and stays
    * that way — influence, not violence, is his weapon. */
   g_keeper_npc[KEEPER_NPC_PASTOR].trust = 10;
+  /* Willie starts hostile too: he has never been truly tested, and
+   * bluster is all he has until Gerald takes it apart. */
+  g_keeper_npc[KEEPER_NPC_WILLIE_GREEN].trust = 10;
+  /* The Candyman is not a person and cannot be won over — trust 0.
+   * The only thing it answers to is the answer to its question. */
+  g_keeper_npc[KEEPER_NPC_CANDYMAN].trust = 0;
   /* The kids on bikes are won over with almost nothing. */
   g_keeper_npc[KEEPER_NPC_KIDS_ON_BIKES].trust = 60;
   g_keeper_npc_ready = true;
@@ -135,8 +141,8 @@ void Keeper_NpcSetFlag(KeeperNpcId npc, uint8_t flag) {
   g_keeper_npc[npc].flags |= flag;
 }
 
-/* Keeper dialogue text: assets/dialogue.txt lines 398-409, i.e.
- * message ids 397-408 (message id = line number - 1). */
+/* Keeper dialogue text: assets/dialogue.txt lines 398-471, i.e.
+ * message ids 397-470 (message id = line number - 1). */
 uint16_t Keeper_NpcGreetingMsg(KeeperNpcId npc) {
   switch (npc) {
     case KEEPER_NPC_MISS_JOHNSON: return 397;
@@ -144,6 +150,14 @@ uint16_t Keeper_NpcGreetingMsg(KeeperNpcId npc) {
     case KEEPER_NPC_CORNER_STORE_OWNER: return 402;
     case KEEPER_NPC_NUMBERS_RUNNER: return 404;
     case KEEPER_NPC_SUPER: return 405; /* refusal until Respect 50 */
+    case KEEPER_NPC_WORKING_GIRLS: return 423;
+    case KEEPER_NPC_BOOKIE: return 428;
+    case KEEPER_NPC_SILK: return 433;
+    case KEEPER_NPC_BIG_TERMITE: return 438;
+    case KEEPER_NPC_WILLIE_GREEN: return 443;
+    case KEEPER_NPC_PASTOR: return 448;
+    case KEEPER_NPC_CANDYMAN: return 451;
+    case KEEPER_NPC_PAWN_SHOP_OWNER: return 456;
     default: return KEEPER_MSG_NONE;
   }
 }
@@ -155,6 +169,19 @@ uint16_t Keeper_NpcHintMsg(KeeperNpcId npc) {
     case KEEPER_NPC_CORNER_STORE_OWNER: return 403;
     case KEEPER_NPC_NUMBERS_RUNNER: return 404;
     case KEEPER_NPC_SUPER: return 406; /* Maintenance Key hint */
+    case KEEPER_NPC_WORKING_GIRLS: return 424;
+    case KEEPER_NPC_BOOKIE: return 429;
+    case KEEPER_NPC_SILK: return 435;
+    case KEEPER_NPC_BIG_TERMITE: return 439;
+    case KEEPER_NPC_WILLIE_GREEN: return 445; /* "That boy ain't lucky" */
+    case KEEPER_NPC_PASTOR: return 449;
+    /* The Candyman's hint IS the final question (msg 452, ends in
+     * [Choose]; msg 453 holds the two options). The sprite handler
+     * (part C) must read choice_in_multiselect_box after it and show
+     * msg 454 for "Yes" or msg 455 for "No" — 455 doubles as the
+     * refusal below. */
+    case KEEPER_NPC_CANDYMAN: return 452;
+    case KEEPER_NPC_PAWN_SHOP_OWNER: return 457;
     default: return KEEPER_MSG_NONE;
   }
 }
@@ -162,6 +189,14 @@ uint16_t Keeper_NpcHintMsg(KeeperNpcId npc) {
 uint16_t Keeper_NpcRefusalMsg(KeeperNpcId npc) {
   switch (npc) {
     case KEEPER_NPC_SUPER: return 405;
+    case KEEPER_NPC_WORKING_GIRLS: return 427;
+    case KEEPER_NPC_BOOKIE: return 431;
+    case KEEPER_NPC_SILK: return 437;
+    case KEEPER_NPC_BIG_TERMITE: return 442;
+    case KEEPER_NPC_WILLIE_GREEN: return 447;
+    case KEEPER_NPC_PASTOR: return 450;
+    case KEEPER_NPC_CANDYMAN: return 455; /* the "No" answer */
+    case KEEPER_NPC_PAWN_SHOP_OWNER: return 459;
     default: return KEEPER_MSG_NONE;
   }
 }

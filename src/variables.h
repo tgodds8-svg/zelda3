@@ -1134,12 +1134,20 @@
  * 0xF405; the checksum sits at 0xF4FE), so SaveGameFile and
  * CopySaveToWRAM persist them with the rest of the block - no save
  * format change. keeper_npc_blob holds the packed NPC trust array
- * (KEEPER_NPC_COUNT * 4 = 44 bytes); see src/keeper/keeper_stats.c. */
+ * (KEEPER_NPC_COUNT * 4 = 52 bytes); see src/keeper/keeper_stats.c. */
 #define keeper_save_magic (*(uint8*)(g_ram+0xF408))
 #define keeper_respect (*(uint8*)(g_ram+0xF409))
 #define keeper_power (*(uint8*)(g_ram+0xF40A))
 #define keeper_flags (*(uint8*)(g_ram+0xF40B))
 #define keeper_npc_blob ((uint8*)(g_ram+0xF40C))
+/* The Keeper (step 5C): second flags byte. The NPC blob is
+ * KEEPER_NPC_COUNT * 4 = 52 bytes at 0xF40C-0xF43F, so 0xF440 is the
+ * first free byte after it; nothing else in the save block uses it
+ * (next use is the checksum at 0xF4FE). keeper_flags (0xF40B) was
+ * full - Bike / Burner Phone / Maintenance Key / Zone 1 took its
+ * first four bits - and the six step-5C items need six more bits.
+ * Persisted with the rest of the block, no format change. */
+#define keeper_flags2 (*(uint8*)(g_ram+0xF440))
 #define word_7EF4FE (*(uint16*)(g_ram+0xF4FE))
 #define pots_revealed_in_room ((uint16*)(g_ram+0xF580))
 #define memorized_tile_addr ((uint16*)(g_ram+0xF800))

@@ -55,6 +55,8 @@ typedef enum KeeperNpcId {
   KEEPER_NPC_BIG_TERMITE,         /* floors 21-25, Willie's muscle */
   KEEPER_NPC_PASTOR,              /* 3rd floor church, launders money */
   KEEPER_NPC_PAWN_SHOP_OWNER,    /* fence, loan shark, has memory */
+  KEEPER_NPC_WILLIE_GREEN,        /* floors 26-30, Agahnim: bluster, not legend */
+  KEEPER_NPC_CANDYMAN,           /* the Below, Ganon: sixty years of grief */
   KEEPER_NPC_COUNT
 } KeeperNpcId;
 
@@ -113,15 +115,20 @@ KeeperDisposition Keeper_NpcDisposition(KeeperNpcId npc);
  * Gerald has already had the first talk with this NPC and taken the
  * Respect it earns — talking again must not pay Respect twice.
  * KEEPER_FLAG_GAVE_KEY_ITEM (0x04, see below) means the NPC already
- * gave their key item / information. Both persist in the save blob. */
+ * gave their key item / information. Both persist in the save blob.
+ * KEEPER_FLAG_TIPOFF_SHARED (0x10, step 5C) means the Numbers Runner
+ * has already delivered the Burner Phone tip-off (message 460) —
+ * it is a once-per-save tip, not a repeatable line. Bits 0x20/0x40/
+ * 0x80 of the flags byte are still spare. */
 #define KEEPER_FLAG_GREETED 0x08
+#define KEEPER_FLAG_TIPOFF_SHARED 0x10
 bool Keeper_NpcHasFlag(KeeperNpcId npc, uint8_t flag);
 void Keeper_NpcSetFlag(KeeperNpcId npc, uint8_t flag);
 
 /* Message-id selection: given the NPC and what Gerald wants, pick the
  * dialogue variant. The engine renders the returned id via RenderText.
- * Keeper dialogue text lives in assets/dialogue.txt (lines 398-409,
- * message ids 397-408), compiled into zelda3_assets.dat.
+ * Keeper dialogue text lives in assets/dialogue.txt (lines 398-475,
+ * message ids 397-474), compiled into zelda3_assets.dat.
  */
 #define KEEPER_MSG_NONE 0
 uint16_t Keeper_NpcGreetingMsg(KeeperNpcId npc);
