@@ -31,3 +31,10 @@ __pycache__
 /sprites-gfx
 /glsl-shaders
 /token.txt
+
+# Android port (The Keeper)
+/SDL2-*/
+android/local.properties
+android/.gradle/
+android/app/build/
+android/app/.cxx/

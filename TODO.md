@@ -303,11 +303,25 @@ until the one before it is done — each one unblocks the next.
 
 ## 6. Android (after PC plays)
 
-- [ ] PC build plays start-to-end first. Then port using the community
-      Android zelda3 ports as reference (e.g. `zelda3-android`, Moon
-      Pearl — widescreen, controller support, NDK/Gradle). Upstream
-      has no Android target; this is a separate porting step, not a
-      flag flip.
+- [x] Port using the community Android zelda3 ports as reference (Moon
+      Pearl — widescreen, controller support, NDK/Gradle — design only;
+      all code here is original, no Moon Pearl files copied). Done
+      2026-12-06: `android/` in the fork — CMake builds the engine +
+      Keeper code as `libmain.so` (SDL 2.32.10 built shared from the
+      release tarball in CI), `GameActivity : SDLActivity` + `LauncherActivity`
+      (ROM picker with US CRC32 `777AAC2F` check, copies the shipped
+      `zelda3_assets.bps` + Android `zelda3.ini` to filesDir) +
+      `TouchControlsView` overlay (8-way D-pad, A/B/X/Y, L/R, Start,
+      Select, Menu — keys injected via `SDLActivity.onNativeKeyDown/Up`,
+      matching the forced `[KeyMap] Controls`). Gamepad via SDL's own
+      controller path. Save-on-pause injects Shift+F1 (slot 0);
+      `Autosave=1` reloads it on next launch. CI workflow
+      `.github/workflows/android.yml` (push to master on `android/**` +
+      workflow_dispatch) builds the debug APK and uploads it as
+      `the-keeper-debug`. See `android/README.md` for the full story.
 - [ ] Touch controls, APK packaging, and the ROM/assets story on
       Android (assets.dat must ship with the app; the ROM itself must
-      never ship).
+      never ship). — Done in the port above (APK ships the `.bps` patch
+      only; the ROM is picked on first run and never leaves the device).
+      Remaining: install the CI APK on a real phone and verify it plays
+      — only Luke can do that.

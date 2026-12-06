@@ -25,6 +25,10 @@ Status (2026-12-06, step 5 done): Lobby World (Zone 1) plays end-to-end — Kids
 
 Build (Linux): `make -j$(nproc) zelda3 SDLFLAGS="-lSDL2 -lm"` (the `SDLFLAGS` override is needed if `libsdl2-dev` is not installed). Rebuild assets after data edits with `make zelda3_assets.dat` — **never run `restool.py --extract-from-rom` after Keeper edits exist**; it overwrites `assets/dialogue.txt` and all overworld/dungeon YAMLs from the ROM.
 
+## Android
+
+The Keeper also builds as an Android app (`com.thekeeper.game`, arm64-v8a) — see `android/README.md`. CI (`.github/workflows/android.yml`) builds a debug APK on every push to `master` touching `android/**`; the `the-keeper-debug` artifact is the installable APK. First run on the phone: install the APK, pick your own US A Link to the Past ROM when asked (verified by CRC32 `777AAC2F`), play. The ROM is never shipped or committed — the APK carries only `zelda3_assets.bps`, which the engine applies to your ROM in memory at startup.
+
 ## Additional features
 
 A bunch of features have been added that are not supported by the original game. Some of them are: basic widescreen, shaders, 240 vertical res, hi-res mode7 map, MSU-1 audio, item switching, and over 30 bugfixes.
