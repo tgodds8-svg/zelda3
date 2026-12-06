@@ -67,6 +67,14 @@ void Keeper_PowerDrainOnDamage(uint8_t dmg_eighths) {
   Keeper_PowerAdd(-drain);
 }
 
+bool Keeper_Zone1Complete(void) {
+  if (keeper_save_magic != KEEPER_SAVE_MAGIC)
+    return false;
+  return Keeper_HasItemFlag(KEEPER_FLAG_HAS_BIKE) &&
+         keeper_respect >= 50 &&
+         Keeper_HasItemFlag(KEEPER_FLAG_ZONE1_CLEARED);
+}
+
 bool Keeper_GiveItem(uint8_t item) {
   uint8 flag = 0;
   switch (item) {
@@ -76,11 +84,17 @@ bool Keeper_GiveItem(uint8_t item) {
     default:
       return false;
   }
-  /* Routed but pending: possession is recorded in the save flags.
-   * What the item DOES (Bike speed, phone tip-offs, key doors) is
-   * steps 4-5 work, not faked here. */
   Keeper_StatsEnsureInitialized();
   keeper_flags |= flag;
+  if (item == KEEPER_ITEM_BIKE) {
+    /* The Bike IS the Pegasus Boots: it sets link_item_boots (the
+     * engine's boots flag, 0xF355) and the dash ability bit
+     * (link_ability_flags bit 2, 0xF379) — the same two things the
+     * engine sets when Sahasrahla grants the boots (item 0x4b,
+     * src/misc.c AncillaAdd_ItemReceipt). Hold [A] to ride fast. */
+    link_item_boots = 1;
+    link_ability_flags |= 4;
+  }
   return true;
 }
 

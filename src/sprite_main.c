@@ -1,5 +1,6 @@
 #include "sprite_main.h"
 #include "sprite.h"
+#include "keeper/keeper_npc_sprite.h"
 #include "tagalong.h"
 #include "ancilla.h"
 #include "overworld.h"
@@ -510,8 +511,8 @@ static HandlerFuncK *const kSpriteActiveRoutines[243] = {
   &Sprite_Lumberjacks,
   &Sprite_2D_TelepathicTile,
   &Sprite_2E_FluteKid,
-  &Sprite_MazeGameLady,
-  &Sprite_MazeGameGuy,
+  &Keeper_NpcSprite,  // The Keeper step 4: Miss Johnson (was MazeGameLady)
+  &Keeper_NpcSprite,  // The Keeper step 4: Corner Store Owner / Super (was MazeGameGuy)
   &Sprite_FortuneTeller,
   &Sprite_QuarrelBros,
   &Sprite_33_RupeePull,
@@ -580,7 +581,7 @@ static HandlerFuncK *const kSpriteActiveRoutines[243] = {
   &Sprite_71_Leever,
   &Sprite_72_FairyPond,
   &Sprite_73_UncleAndPriest,
-  &Sprite_RunningMan,
+  &Keeper_NpcSprite,  // The Keeper step 4: Kids on Bikes / Numbers Runner (was RunningMan)
   &Sprite_BottleVendor,
   &Sprite_76_Zelda,
   &Sprite_15_Antifairy,

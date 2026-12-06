@@ -123,22 +123,47 @@ KeeperDisposition Keeper_NpcDisposition(KeeperNpcId npc) {
   return Keeper_DispositionFromTrust(Keeper_NpcTrust(npc));
 }
 
+bool Keeper_NpcHasFlag(KeeperNpcId npc, uint8_t flag) {
+  if (!g_keeper_npc_ready) Keeper_NpcInit();
+  if (npc < 0 || npc >= KEEPER_NPC_COUNT) return false;
+  return (g_keeper_npc[npc].flags & flag) != 0;
+}
+
+void Keeper_NpcSetFlag(KeeperNpcId npc, uint8_t flag) {
+  if (!g_keeper_npc_ready) Keeper_NpcInit();
+  if (npc < 0 || npc >= KEEPER_NPC_COUNT) return;
+  g_keeper_npc[npc].flags |= flag;
+}
+
+/* Keeper dialogue text: assets/dialogue.txt lines 398-409, i.e.
+ * message ids 397-408 (message id = line number - 1). */
 uint16_t Keeper_NpcGreetingMsg(KeeperNpcId npc) {
-  /* Dialogue text is not authored yet — message ids are assigned when
-   * Keeper text is built through assets/text_compression.py. Until
-   * then, fall back to the engine's default line for the NPC. */
-  (void)npc;
-  return KEEPER_MSG_NONE;
+  switch (npc) {
+    case KEEPER_NPC_MISS_JOHNSON: return 397;
+    case KEEPER_NPC_KIDS_ON_BIKES: return 399;
+    case KEEPER_NPC_CORNER_STORE_OWNER: return 402;
+    case KEEPER_NPC_NUMBERS_RUNNER: return 404;
+    case KEEPER_NPC_SUPER: return 405; /* refusal until Respect 50 */
+    default: return KEEPER_MSG_NONE;
+  }
 }
 
 uint16_t Keeper_NpcHintMsg(KeeperNpcId npc) {
-  (void)npc;
-  return KEEPER_MSG_NONE;
+  switch (npc) {
+    case KEEPER_NPC_MISS_JOHNSON: return 398;
+    case KEEPER_NPC_KIDS_ON_BIKES: return 401;
+    case KEEPER_NPC_CORNER_STORE_OWNER: return 403;
+    case KEEPER_NPC_NUMBERS_RUNNER: return 404;
+    case KEEPER_NPC_SUPER: return 406; /* Maintenance Key hint */
+    default: return KEEPER_MSG_NONE;
+  }
 }
 
 uint16_t Keeper_NpcRefusalMsg(KeeperNpcId npc) {
-  (void)npc;
-  return KEEPER_MSG_NONE;
+  switch (npc) {
+    case KEEPER_NPC_SUPER: return 405;
+    default: return KEEPER_MSG_NONE;
+  }
 }
 
 bool Keeper_NpcWillShareIntel(KeeperNpcId npc) {

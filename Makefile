@@ -25,8 +25,22 @@ $(RES): src/platform/win32/zelda3.rc
 	@echo "Generating Windows resources"
 	@$(WINDRES) $< -O coff -o $@
 
+# The Keeper (step 4): zelda3_assets.dat is COMPILED from the data files
+# in assets/ (dialogue.txt, overworld/*.yaml, dungeon/*.yaml) — it does
+# NOT re-extract from the ROM. The old recipe ran restool.py
+# --extract-from-rom on every build, which overwrites those files from
+# the ROM and wipes every Keeper map/dialogue edit. First-time setup
+# still needs the one-time extraction below (extract-assets), which is
+# how the data files got here in the first place.
 zelda3_assets.dat:
-	@echo "Extracting game resources"
+	@echo "Compiling game resources (Keeper data files, no ROM re-extract)"
+	$(PYTHON) assets/restool.py
+
+# One-time setup only: extract the vanilla data files from your own
+# zelda3.sfc into assets/. NEVER run this after Keeper edits exist —
+# it overwrites dialogue.txt and all overworld/dungeon YAMLs.
+extract-assets:
+	@echo "Extracting game resources from ROM (one-time setup only)"
 	$(PYTHON) assets/restool.py --extract-from-rom
 
 clean: clean_obj clean_gen

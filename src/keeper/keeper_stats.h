@@ -53,6 +53,13 @@ extern "C" {
 #define KEEPER_FLAG_HAS_BIKE 0x01
 #define KEEPER_FLAG_HAS_BURNER_PHONE 0x02
 #define KEEPER_FLAG_HAS_MAINTENANCE_KEY 0x04
+/* The Super gave the Maintenance Key hint: Zone 1 (Lobby World) is
+ * cleared. Set by the Super interaction in keeper_npc_sprite.c. */
+#define KEEPER_FLAG_ZONE1_CLEARED 0x08
+
+/* Zone 1 win state: Bike in hand, Respect at 50, and the Super's
+ * Maintenance Key hint received. */
+bool Keeper_Zone1Complete(void);
 
 /* Initialise Keeper defaults (Respect 0, Power 0, no items, neutral
  * NPC trust) if the save magic byte is not set. No-op otherwise, so

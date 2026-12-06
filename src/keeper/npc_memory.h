@@ -109,11 +109,19 @@ KeeperDisposition Keeper_NpcRecord(KeeperNpcId npc, KeeperInteraction act);
 uint8_t Keeper_NpcTrust(KeeperNpcId npc);
 KeeperDisposition Keeper_NpcDisposition(KeeperNpcId npc);
 
+/* Per-NPC memory flags beyond trust. KEEPER_FLAG_GREETED (0x08) means
+ * Gerald has already had the first talk with this NPC and taken the
+ * Respect it earns — talking again must not pay Respect twice.
+ * KEEPER_FLAG_GAVE_KEY_ITEM (0x04, see below) means the NPC already
+ * gave their key item / information. Both persist in the save blob. */
+#define KEEPER_FLAG_GREETED 0x08
+bool Keeper_NpcHasFlag(KeeperNpcId npc, uint8_t flag);
+void Keeper_NpcSetFlag(KeeperNpcId npc, uint8_t flag);
+
 /* Message-id selection: given the NPC and what Gerald wants, pick the
  * dialogue variant. The engine renders the returned id via RenderText.
- * Message ids themselves are defined when Keeper dialogue text is
- * authored (assets/text_compression.py data) — until then these return
- * KEEPER_MSG_NONE and the caller falls back to the engine default line.
+ * Keeper dialogue text lives in assets/dialogue.txt (lines 398-409,
+ * message ids 397-408), compiled into zelda3_assets.dat.
  */
 #define KEEPER_MSG_NONE 0
 uint16_t Keeper_NpcGreetingMsg(KeeperNpcId npc);
