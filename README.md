@@ -15,13 +15,28 @@ dangerous building in the city and slowly, accidentally, becomes its legend.
 > `zelda3_assets.dat` (668 KB), and the vanilla game was PROVEN to run
 > to the title screen under Xvfb (screenshot evidence on file). The
 > ROM and the assets file are NOT in this repo — both are gitignored.
-> TODO step 2 done (Keeper module wired in); step 3 DONE 2026-12-06:
-> Respect/Power stats + Money / Power / Respect HUD (magic meter and
-> hearts removed from the HUD), NPC trust saved across reloads —
-> save round-trip verified live in `saves/sram.dat` (magic `0x4B`,
-> NPC defaults `[60, 50, 50, 50, 50, 50, 50, 50, 50, 10, 50]`) and
-> the bars verified visually in gameplay screenshots.
-> Next: TODO step 4, the Lobby World slice (floors 1–5).
+> TODO step 4 PART DONE 2026-12-06, commit `cb1e1371c289ef894f57bed92e3db7e311458bba`:
+> Lobby World slice — lobby reskin (bed → waiting-area table/chairs),
+> Keeper NPC sprites (Miss Johnson / Store Owner / Super / Runner /
+> Kids by type+area), dialogue msg 397–408, Bike grants the dash.
+> Kids path verified end-to-end in-game: greeting (Respect +15),
+> Bike grant, "Nice wheels", dash works, SRAM round-trip (Respect 15,
+> HAS_BIKE, Kids trust 80). NOT yet walked: the Kakariko NPCs
+> (Miss Johnson / Store Owner / Runner) and the Respect-50 Super
+> hint — same handler code path, but the overworld trek wasn't
+> completed in this session (7 deaths, blind keys, 3-heart file).
+> Gerald art is still the vanilla placeholder; outdoor terrain is
+> still Hyrule field.
+> Next: TODO step 5 — finish the Respect-50 walk to the Super, then
+> dialogue, items, and zones 2–6 + the Below. Follow-up attempt
+> 2026-12-06 (after the push): a live-memory supervisor drove Link
+> on foot to area 43 and north to area 27, but the westward route
+> to Kakariko through the Haunted Grove maze + soldier patrols was
+> not completed, and a test placement of the Kakariko NPCs in area
+> 44 got them spawning but dialogue could not be triggered reliably
+> (river/door navigation, proximity gate). All test changes were
+> reverted and verified byte-identical to commit cb1e137; the
+> Respect-50 Super hint remains unproven in-game.
 
 ## The game in one paragraph
 
