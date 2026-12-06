@@ -10,9 +10,12 @@ dangerous building in the city and slowly, accidentally, becomes its legend.
 > — Luke gave the go-ahead ("Run it") and this foundation is pushed.
 > Vanilla engine binary PROVEN to build on Linux (2026-12-06:
 > `make -j$(nproc) zelda3`, exit 0, produced a 1,729,216-byte `zelda3`
-> ELF). Nothing here is a playable build yet — that needs Luke's own
-> U.S. ALTTP ROM; `make zelda3_assets.dat` fails without `zelda3.sfc`,
-> exactly as documented below.
+> ELF). **Luke supplied his own U.S. ALTTP ROM (2026-12-06); its
+> SHA256 matched the expected hash exactly, `make -j$(nproc)` built
+> `zelda3_assets.dat` (668 KB), and the vanilla game was PROVEN to run
+> to the title screen under Xvfb (screenshot evidence on file). The
+> ROM and the assets file are NOT in this repo — both are gitignored.
+> Next: wire `src/keeper/npc_memory.c` into the build (TODO step 2).
 
 ## The game in one paragraph
 
@@ -86,6 +89,16 @@ in the repo root — verified 2026-12-06: `assets/util.py` raises
 `Could not find any ROMs (zelda3.sfc, zelda3.smc)`, `make: ***
 [Makefile:30: zelda3_assets.dat] Error 1`. No assets, no playable
 game. The binary alone cannot run Keeper.
+
+**Verified with Luke's own ROM (2026-12-06):** he supplied his own
+U.S. ROM; SHA256 matched the expected hash exactly
+(`66871d66be19ad2c34c927d6b14cd8eb6fc3181965b6e517cb361f7316009cfb`).
+`make -j$(nproc)` then exited 0 and built `zelda3_assets.dat`
+(668 KB) alongside the binary, and `./zelda3` was proven to run to
+the title screen under Xvfb (headless note: this VM has no audio
+device, so the run used `SDL_AUDIODRIVER=dummy`). The ROM
+(`zelda3.sfc`) and `zelda3_assets.dat` are both gitignored and are
+NOT in this repo — they live only in the local build checkout.
 
 ## Building (once the fork exists)
 
