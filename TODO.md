@@ -17,9 +17,12 @@ until the one before it is done — each one unblocks the next.
       docs/keeper-mapping.md, src/keeper/npc_memory.{h,c}, TODO.md)
       via the Git Data API (blobs → tree → commit → ref), per
       custom.github CONNECTOR.md. Do NOT add the GDD PDF to the fork.
-- [ ] Luke supplies his own U.S. ALTTP ROM as `zelda3.sfc` in the repo
+- [x] Luke supplies his own U.S. ALTTP ROM as `zelda3.sfc` in the repo
       root (SHA256 `66871d66be19ad2c34c927d6b14cd8eb6fc3181965b6e517cb361f7316009cfb`).
       No ROM is fetched, linked, or supplied by anyone here.
+      (Done 2026-12-06: Luke uploaded his own ROM; SHA256 matched
+      exactly. ROM and `zelda3_assets.dat` are gitignored, never
+      committed.)
 
 ## 1. Prove the engine builds (PC, no Keeper changes yet)
 
@@ -30,12 +33,19 @@ until the one before it is done — each one unblocks the next.
 - [x] Binary target builds without a ROM: proven 2026-12-06 —
       `make -j$(nproc) zelda3` exit 0, produced 1,729,216-byte ELF
       `zelda3`. (Compiled with `-Werror`, linked `-lSDL2 -lm`.)
-- [ ] Place `zelda3.sfc` in the repo root; run `make -j$(nproc)`.
+- [x] Place `zelda3.sfc` in the repo root; run `make -j$(nproc)`.
       Expect: `zelda3` binary + `zelda3_assets.dat` (built by
       `assets/restool.py --extract-from-rom`).
-- [ ] Run `./zelda3`, confirm the vanilla game reaches the title
+      (Done 2026-12-06: `make -j$(nproc)` exit 0; binary 1,729,216
+      bytes + `zelda3_assets.dat` 668 KB.)
+- [x] Run `./zelda3`, confirm the vanilla game reaches the title
       screen and plays. This is the baseline — if vanilla doesn't run,
       nothing Keeper-side matters yet.
+      (Done 2026-12-06: ran under Xvfb with `SDL_AUDIODRIVER=dummy`
+      — alive at 3s/10s/15s, title screen captured on screenshot.
+      Headless note: without the dummy audio driver the game exits
+      early — "Failed to open audio device: ALSA" — because this VM
+      has no audio device. Not a game bug.)
 - [ ] Confirm the fork's Actions workflow (`.github/workflows/
       build.yaml`, `make -j$(nproc) zelda3`) goes green. Note: CI
       builds the binary target only — it never has a ROM, so it never
